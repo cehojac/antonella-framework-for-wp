@@ -180,3 +180,33 @@ estos puntos — ninguno bloquea empezar el trabajo del CLI:
 
 Lo que queda para la v2 completa son los **5 issues del repo CLI**
 (`antonella-framework/antonella`), que se ejecutan en ese repositorio.
+
+---
+
+## Tarea pendiente inmediata (16 dic)
+
+**Lanzar SOLO el fix del icono de admin a la rama `dev`** (el PR anterior lo
+borró el jefe y hay que re-subirlo a una rama nueva llamada `dev`):
+
+- Rama `dev` ya creada y pusheada a `origin` (este fork):
+  `origin/master` + cherry-pick del commit `96d710c`
+  (`Fix admin menu icon resolution for WordPress 7.2`, 3 ficheros).
+- Queda: abrir el PR `dev` → destino que indique el jefe (upstream).
+- **NADA del trabajo v2 debe entrar en ese PR** — `dev` parte de `master`.
+
+## Hallazgos del E2E antonella-bookings (pendientes)
+
+- **`add model` / `make:model --eloquent` rotos**: el paquete
+  `antonella-framework/wordpress-eloquent-models` NO está publicado en
+  Packagist (el repo existe en GitHub). `composer require` se queda
+  resolviendo indefinidamente → hay que publicar el paquete o cambiar el
+  comando a un `vcs` repo / mensaje de error claro con timeout.
+  (CLI: `src/Commands/Add.php::AddModel`, `MakeModel::eloquentInstalled`.)
+- **Faltan generadores**: `make:taxonomy` y `make:option` no existen —
+  `config/taxonomies.php` y `config/options.php` se escriben a mano.
+- Zip de producción: `src/`+`vendor/` en el zip son correctos (el plugin +
+  autoloader `--no-dev`); lo excluido es tooling dev — verificado 0 fugas.
+- Multi-plugin: Antonella = un boilerplate por plugin (no hay modo "una
+  instalación, N plugins"); la convivencia es en el mismo WordPress con
+  namespaces únicos — `antonella-guitars` + `antonella-bookings` coexisten
+  bien tras el fix del rewriter a `tests/`.
