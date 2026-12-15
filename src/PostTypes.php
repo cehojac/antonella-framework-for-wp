@@ -37,8 +37,7 @@ class PostTypes
     public function register_post_type($pt)
     {
       $config = new Config();
-      $img = explode('.', $pt['image']);
-      $image = (isset($img[1]) && strlen($img[1]) <= 4) ? plugins_url('assets/img/' . $pt['image'], dirname(__FILE__)) : $pt['image'];
+      $image = MenuIcon::resolve($pt['image'] ?? '');
       $translate = $config->language_name;
       $singular = $pt['singular'];
       $plural = $pt['plural'];
