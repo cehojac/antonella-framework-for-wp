@@ -62,19 +62,19 @@ class Install
     
             
             // Create/update database tables
-            $database_tables = Config::get('app.database_tables', []);
+            $database_tables = Config::get('database.tables', []);
             if (!empty($database_tables)) {
                 $install->create_tables($database_tables);
             }
             
             // Add new columns to existing tables
-            $table_updates = Config::get('app.table_updates', []);
+            $table_updates = Config::get('database.updates', []);
             if (!empty($table_updates)) {
                 $install->update_table_columns($table_updates);
             }
             
             // Setup plugin options
-            $plugin_options = Config::get('app.plugin_options', []);
+            $plugin_options = Config::get('options', []);
             if (!empty($plugin_options)) {
                 $install->setup_plugin_options($plugin_options);
             }

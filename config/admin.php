@@ -15,21 +15,5 @@ return [
     // @example ['/assets/css/dashboard-widget.css']
     'files_dashboard' => [],
 
-    // Plugin menu pages
-    'menu' => [
-        [
-                 'path' => ['page'],
-                 'name' => 'Hello World',
-                 'function' =>'CH\\Controllers\\ExampleController::adminPage',
-                 'icon' => 'antonella-icon.png',
-                 'slug' => 'antonella-example',
-             ],
-        // @example [
-        //     'path' => ['page'],
-        //     'name' => 'Hello World',
-        //     'function' => __NAMESPACE__ . '\\Controllers\\ExampleController::adminPage',
-        //     'icon' => 'antonella-icon.png',
-        //     'slug' => 'antonella-example',
-        // ],
-    ],
+    // Plugin menu pages moved to config/menu.php
 ];

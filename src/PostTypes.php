@@ -9,7 +9,7 @@ class PostTypes
     public static function index()
     {
         $post_type        = new PostTypes();
-        $post_type_array  = Config::get('post_types', []);
+        $post_type_array  = Config::get('cpt', []);
         $taxonomy_array   = Config::get('taxonomies', []);
 
         if (is_array($post_type_array)) {

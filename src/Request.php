@@ -29,8 +29,8 @@ class Request
      */
     public function handle_requests()
     {
-        $this->process(Config::get('hooks.post', []), 'POST');
-        $this->process(Config::get('hooks.get', []), 'GET');
+        $this->process(Config::get('post', []), 'POST');
+        $this->process(Config::get('get', []), 'GET');
     }
 
     /**

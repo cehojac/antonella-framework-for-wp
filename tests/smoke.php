@@ -75,8 +75,17 @@ check("activation hook registered on real plugin file",
     ($GLOBALS['__hooks']['activation'][0] ?? '') === Config::plugin_file());
 check("core init action registered", count(array_filter($GLOBALS['__hooks']['actions'], fn($a) => $a[0] === 'init')) >= 3);
 
+// --- config/ split aliases ---
+check("alias hooks.post resolves post.php", is_array(Config::get('hooks.post')) && array_key_exists('submit_antonella_config', Config::get('hooks.post')));
+check("alias post_types resolves cpt.php", Config::get('post_types') === Config::get('cpt'));
+check("alias gutenberg.blocks resolves blocks.php", Config::get('gutenberg.blocks') === Config::get('blocks'));
+check("alias admin.menu resolves menu.php", Config::get('admin.menu') === Config::get('menu'));
+check("alias app.plugin_options resolves options.php", Config::get('app.plugin_options') === Config::get('options'));
+check("alias app.database_tables resolves database.tables", Config::get('app.database_tables') === Config::get('database.tables'));
+check("config() helper works", function_exists('config') === false || config('app.language_name') === 'antonella'); // helper loads via composer files; may be absent in this harness
+
 // Hooks: dynamic action with defaults (priority 10, args 1)
-Config::set('hooks.add_action', [['my_hook', 'strlen']]);
+Config::set('actions', [['my_hook', 'strlen']]);
 $h = new class extends Hooks { public function __construct() {} public function run($a) { $this->action($a); } };
 $GLOBALS['__hooks']['actions'] = [];
 $h->run([['test_hook', 'strlen']]);
@@ -98,8 +107,8 @@ check("keyed route keeps args", $rest[0][2]['args'] === ['id' => []]);
 check("positional route no forced id pattern", $rest[1][1] === '/legacy');
 
 // --- Request: POST/GET distinction + auto nonce ---
-Config::set('hooks.post', ['my_action' => function ($v) { $GLOBALS['__called'][] = ['post', $v]; }]);
-Config::set('hooks.get', ['my_get' => function ($v) { $GLOBALS['__called'][] = ['get', $v]; }]);
+Config::set('post', ['my_action' => function ($v) { $GLOBALS['__called'][] = ['post', $v]; }]);
+Config::set('get', ['my_get' => function ($v) { $GLOBALS['__called'][] = ['get', $v]; }]);
 $req = new Request();
 check("request defers to init hook", in_array('init', array_column($GLOBALS['__hooks']['actions'], 0)));
 
@@ -116,7 +125,7 @@ try { $req->handle_requests(); $died = false; } catch (Exception $e) { $died = s
 check("POST without nonce dies", $died && empty($GLOBALS['__called']));
 
 // Opt-out nonce => false
-Config::set('hooks.post', ['hook_no_nonce' => ['callback' => function ($v) { $GLOBALS['__called'][] = $v; }, 'nonce' => false]]);
+Config::set('post', ['hook_no_nonce' => ['callback' => function ($v) { $GLOBALS['__called'][] = $v; }, 'nonce' => false]]);
 $_POST = ['hook_no_nonce' => 'x'];
 try { $req->handle_requests(); } catch (Exception $e) {}
 check("POST nonce opt-out works", ($GLOBALS['__called'][0] ?? null) === 'x');
@@ -127,7 +136,7 @@ mkdir($blockdir, 0777, true);
 file_put_contents($blockdir . '/block.json', '{}');
 // Simulate: blocks with path inside plugin dir must exist — point at temp via abs path is trimmed...
 // Our implementation resolves relative to plugin dir, so test the guard instead:
-Config::set('gutenberg.blocks', [['path' => 'assets/blocks/nonexistent'], 'legacy-handle']);
+Config::set('blocks', [['path' => 'assets/blocks/nonexistent'], 'legacy-handle']);
 Gutenberg::index();
 check("block.json registration skips missing dirs", empty($GLOBALS['__hooks']['blocks']));
 Gutenberg::blocks();

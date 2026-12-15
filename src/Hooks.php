@@ -17,8 +17,8 @@ class Hooks
     {
         $this->registrer();
         // Load filters and actions from new config repository (with legacy fallback)
-        $filters = Config::get('hooks.add_filter', []);
-        $actions = Config::get('hooks.add_action', []);
+        $filters = Config::get('filters', []);
+        $actions = Config::get('actions', []);
         $this->filter($filters);
         $this->action($actions);
     }

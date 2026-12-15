@@ -18,7 +18,7 @@ class Gutenberg
      */
     public static function index()
     {
-        $blocks = Config::get('gutenberg.blocks', []);
+        $blocks = Config::get('blocks', []);
         $plugin_dir = dirname(__DIR__);
 
         foreach ((array) $blocks as $block) {
@@ -41,7 +41,7 @@ class Gutenberg
     public static function blocks()
     {
         // Load Gutenberg blocks from configuration (with legacy fallback)
-        $blocks = Config::get('gutenberg.blocks', []);
+        $blocks = Config::get('blocks', []);
         
         foreach ((array) $blocks as $block) {
             if (!is_string($block)) {

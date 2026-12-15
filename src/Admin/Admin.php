@@ -14,7 +14,7 @@ class Admin
     {
         // Load from new config repository (with legacy fallback)
         $this->plugin_prefix = Config::get('app.plugin_prefix', 'antonella');
-        $this->plugin_menu   = Config::get('admin.menu', []);
+        $this->plugin_menu   = Config::get('menu', []);
     }
     /*
      * Admin Menu Page

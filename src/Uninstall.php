@@ -12,7 +12,7 @@ class Uninstall
     {
 
         $uninstall = new Uninstall();
-        $uninstall->delete_options(Config::get('app.plugin_options', []));
+        $uninstall->delete_options(Config::get('options', []));
     }
 
     public function delete_options($options)
