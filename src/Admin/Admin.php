@@ -4,6 +4,7 @@ namespace CH\Admin;
 
 use CH\Config;
 use CH\Security;
+use CH\CallbackResolver;
 
 class Admin
 {
@@ -34,18 +35,26 @@ class Admin
     public function menu_generator($params)
     {
         foreach ($params as $param) {
+            $callback = CallbackResolver::resolve($param['function'] ?? null);
+            if ($callback === null) {
+                continue;
+            }
             if ($param['path'][0] == 'page') {
                 $icon = $param['icon'] ? $param['icon'] : 'antonella-icon.png';
-                add_menu_page($param['name'], $param['name'], 'manage_options', $param['slug'], $param['function'], plugins_url('../../assets/img/' . $icon, __FILE__));
+                add_menu_page($param['name'], $param['name'], 'manage_options', $param['slug'], $callback, plugins_url('../../assets/img/' . $icon, __FILE__));
                 if (isset($param['subpages'])) {
                     foreach ($param['subpages'] as $subpage) {
+                        $sub_callback = CallbackResolver::resolve($subpage['function'] ?? null);
+                        if ($sub_callback === null) {
+                            continue;
+                        }
                         add_submenu_page(
                             $param['slug'],
                             $subpage['name'],
                             $subpage['name'],
                             'manage_options',
                             $subpage['slug'],
-                            $subpage['function']
+                            $sub_callback
                         );
                     }
                 }
@@ -56,10 +65,10 @@ class Admin
                     $param['name'],
                     'manage_options',
                     $param['slug'],
-                    $param['function']
+                    $callback
                 );
             } elseif ($param['path'][0] == 'option') {
-                add_options_page($param['name'], $param['name'], 'manage_options', $param['slug'], $param['function']);
+                add_options_page($param['name'], $param['name'], 'manage_options', $param['slug'], $callback);
             }
         }
     }

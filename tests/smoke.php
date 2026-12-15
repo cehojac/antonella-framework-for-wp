@@ -51,6 +51,7 @@ function check($label, $cond) {
 
 require __DIR__ . '/../src/ConfigRepository.php';
 require __DIR__ . '/../src/Config.php';
+require __DIR__ . '/../src/CallbackResolver.php';
 require __DIR__ . '/../src/Hooks.php';
 require __DIR__ . '/../src/Api.php';
 require __DIR__ . '/../src/Request.php';
@@ -61,6 +62,13 @@ use CH\Hooks;
 use CH\Api;
 use CH\Request;
 use CH\Gutenberg;
+use CH\CallbackResolver;
+
+class SmokeController
+{
+    public static function handle_static() { return 'static-ok'; }
+    public function handle_instance() { return 'instance-ok'; }
+}
 
 // --- Config repository ---
 check("config app.language_name = 'antonella'", Config::get('app.language_name') === 'antonella');
@@ -92,19 +100,31 @@ $h->run([['test_hook', 'strlen']]);
 $last = end($GLOBALS['__hooks']['actions']);
 check("dynamic action defaults priority=10 args=1", $last[0] === 'test_hook' && $last[2] === 10 && $last[3] === 1);
 
+// --- CallbackResolver: v1 strings + v2 [Class::class, 'method'] ---
+check("resolver: plain function string", CallbackResolver::resolve('strlen') === 'strlen');
+check("resolver: v1 'Class::static' string", call_user_func(CallbackResolver::resolve('SmokeController::handle_static')) === 'static-ok');
+check("resolver: v2 [class, static method]", call_user_func(CallbackResolver::resolve([SmokeController::class, 'handle_static'])) === 'static-ok');
+check("resolver: v2 [class, instance method] auto-instantiates", call_user_func(CallbackResolver::resolve([SmokeController::class, 'handle_instance'])) === 'instance-ok');
+check("resolver: v1 'Class::instance' string auto-instantiates", call_user_func(CallbackResolver::resolve('SmokeController::handle_instance')) === 'instance-ok');
+check("resolver: closure passes through", call_user_func(CallbackResolver::resolve(fn() => 'closure-ok')) === 'closure-ok');
+check("resolver: unresolvable returns null", CallbackResolver::resolve('NoSuchClass::nope') === null && CallbackResolver::resolve([SmokeController::class, 'nope']) === null);
+
 // --- Api ---
 Config::set('api.routes', [
     ['route' => 'items/(?P<id>\d+)', 'methods' => 'GET', 'callback' => 'strlen', 'permission_callback' => '__return_true', 'args' => ['id' => []]],
     ['legacy', 'POST', 'strlen'], // v1 positional
+    ['route' => 'nav', 'methods' => 'GET', 'callback' => [SmokeController::class, 'handle_instance']],
     ['broken'],                  // invalid, must be skipped
 ]);
 Api::index();
 $rest = $GLOBALS['__hooks']['rest'];
-check("api registers 2 valid routes (skips invalid)", count($rest) === 2);
+check("api registers 3 valid routes (skips invalid)", count($rest) === 3);
 check("keyed route not forced to (?P<id>) pattern", $rest[0][1] === '/items/(?P<id>\\d+)');
 check("keyed route keeps permission_callback", $rest[0][2]['permission_callback'] === '__return_true');
 check("keyed route keeps args", $rest[0][2]['args'] === ['id' => []]);
 check("positional route no forced id pattern", $rest[1][1] === '/legacy');
+check("v2 array callback resolved in route", is_array($rest[2][2]['callback']) && is_object($rest[2][2]['callback'][0]));
+check("v2 permission fallback to __return_true", $rest[2][2]['permission_callback'] === '__return_true');
 
 // --- Request: POST/GET distinction + auto nonce ---
 Config::set('post', ['my_action' => function ($v) { $GLOBALS['__called'][] = ['post', $v]; }]);

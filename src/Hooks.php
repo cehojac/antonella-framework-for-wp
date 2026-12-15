@@ -48,9 +48,13 @@ class Hooks
             if (!isset($data[0], $data[1])) {
                 continue;
             }
+            $callback = CallbackResolver::resolve($data[1]);
+            if ($callback === null) {
+                continue;
+            }
             \add_filter(
                 $data[0],
-                $data[1],
+                $callback,
                 isset($data[2]) ? (int) $data[2] : 10,
                 isset($data[3]) ? (int) $data[3] : 1
             );
@@ -108,9 +112,13 @@ class Hooks
             if (!isset($data[0], $data[1])) {
                 continue;
             }
+            $callback = CallbackResolver::resolve($data[1]);
+            if ($callback === null) {
+                continue;
+            }
             \add_action(
                 $data[0],
-                $data[1],
+                $callback,
                 isset($data[2]) ? (int) $data[2] : 10,
                 isset($data[3]) ? (int) $data[3] : 1
             );

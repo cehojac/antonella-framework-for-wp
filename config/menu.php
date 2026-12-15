@@ -3,6 +3,7 @@
 return [
     // Admin menu pages (add_menu_page / add_submenu_page / add_options_page).
     // 'path' => ['page'] top level | ['subpage', 'parent_slug'] | ['option'] settings page.
+    // 'function' accepts [Controller::class, 'method'] or a 'Class::method' string.
     [
         'path' => ['page'],
         'name' => 'Hello World',

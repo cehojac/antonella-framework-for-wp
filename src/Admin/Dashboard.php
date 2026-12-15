@@ -2,6 +2,7 @@
 namespace CH\Admin;
 
 use CH\Config;
+use CH\CallbackResolver;
 
 class Dashboard
 {
@@ -21,7 +22,14 @@ class Dashboard
         {
             foreach($datas as $data)
             {
-                wp_add_dashboard_widget($data['slug'],$data['name'],$data['function'],$data['callback'],$data['args']);
+                $callback = CallbackResolver::resolve($data['function'] ?? null);
+                if ($callback === null) {
+                    continue;
+                }
+                $control = isset($data['callback']) && $data['callback'] !== ''
+                    ? CallbackResolver::resolve($data['callback'])
+                    : null;
+                wp_add_dashboard_widget($data['slug'],$data['name'],$callback,$control,$data['args'] ?? null);
             }
         }
     }

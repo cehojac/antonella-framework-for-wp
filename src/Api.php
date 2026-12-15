@@ -42,14 +42,16 @@ class Api
             // only as fallback so v1 positional routes keep working.
             $permission_callback = $endpoint['permission_callback'] ?? $endpoint[3] ?? '__return_true';
             $args = $endpoint['args'] ?? [];
+            $callback = CallbackResolver::resolve($endpoint['callback'] ?? $endpoint[2]);
+            $permission = CallbackResolver::resolve($permission_callback) ?? '__return_true';
 
             \register_rest_route(
                 $namespace,
                 '/' . ltrim($route, '/'),
                 [
                     'methods' => $endpoint['methods'] ?? $endpoint[1],
-                    'callback' => $endpoint['callback'] ?? $endpoint[2],
-                    'permission_callback' => $permission_callback,
+                    'callback' => $callback,
+                    'permission_callback' => $permission,
                     'args' => $args,
                 ]
             );
@@ -70,6 +72,6 @@ class Api
         $methods = $endpoint['methods'] ?? $endpoint[1] ?? null;
         $callback = $endpoint['callback'] ?? $endpoint[2] ?? null;
 
-        return !empty($route) && !empty($methods) && is_callable($callback);
+        return !empty($route) && !empty($methods) && CallbackResolver::is_resolvable($callback);
     }
 }

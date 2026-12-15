@@ -75,7 +75,7 @@ class Request
             $callback = $data;
             $verify_nonce = ($method === 'POST');
             // Options-array syntax: ['callback' => ..., 'nonce' => bool]
-            if (!is_callable($data) && is_array($data)) {
+            if (!is_callable($data) && is_array($data) && !isset($data[0])) {
                 $callback = $data['callback'] ?? null;
                 $verify_nonce = $data['nonce'] ?? ($method === 'POST');
             }
@@ -84,7 +84,8 @@ class Request
                 $this->verify_nonce('_wpnonce', $key);
             }
 
-            if (is_callable($callback)) {
+            $callback = CallbackResolver::resolve($callback);
+            if ($callback !== null) {
                 // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nonce verified above for POST; not required for GET
                 $sanitized_value = sanitize_text_field(wp_unslash($source[$key]));
                 call_user_func_array($callback, [$sanitized_value]);
