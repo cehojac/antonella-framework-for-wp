@@ -6,6 +6,28 @@ Este documento define los **Milestones e Issues públicos** para ambos repositor
 
 ---
 
+## 📊 Panel de Progreso v2
+
+> Rama de trabajo: **`v2`** en `realdaveblanch/antonella-framework-for-wp` (base: `master` + merge de `upstream/2.0.x`).
+> Verificación actual: `php -l` limpio en todo `src/` + **smoke test 20/20 asserts** (`php tests/smoke.php`).
+
+| Repo | Issue | Título corto | Estado | Evidencia |
+| :--- | :--- | :--- | :--- | :--- |
+| CLI | #1 | Arquitectura Console v2 (Symfony, prompts, tests) | ⬜ Pendiente | — |
+| CLI | #2 | Comandos de usuario (`make:command` + auto-discovery) | ⬜ Pendiente | — |
+| CLI | #3 | Build `.antonellaignore` + `--no-dev` + código huérfano | ⬜ Pendiente | — |
+| CLI | #4 | Generadores v2 + AST en `config/*.php` + `config:list` | ⬜ Pendiente | — |
+| CLI | #5 | `doctor`/`audit` híbrido (estático + Plugin Check Docker) | ⬜ Pendiente | — |
+| FW | #1 | Runtime ligero + CLI require-dev + bugs heredados | 🟡 En progreso | `539ee51`, `9110d06`, `d7e704f` — 7/9 puntos del checklist |
+| FW | #2 | Carpeta `config/` modular + `ConfigRepository` | 🟡 Parcial | `config/` + `ConfigRepository` existen (`539ee51`); faltan archivos spec + `config()` helper |
+| FW | #3 | Sintaxis `[Controller::class, 'method']` retrocompatible | ⬜ Pendiente | — |
+| FW | #4 | `src/Services/`, modelos ligeros, agent-pack | ⬜ Pendiente | — |
+| FW | #5 | Guía migración v1→v2 + `LegacyConfigAdapter` | 🟡 Parcial | Fallback legacy ya integrado en `Config::get()` (`539ee51`); falta `UPGRADE_GUIDE_V1_TO_V2.md` |
+
+Leyenda: ⬜ pendiente · 🟡 en progreso/parcial · ✅ completado y verificado
+
+---
+
 ## Principio Rector de Dependencias y Peso (Prod vs Dev)
 
 | Capa | Paquetes / Componentes | Entorno | Impacto en el `.zip` de Producción |
@@ -91,33 +113,37 @@ Este documento define los **Milestones e Issues públicos** para ambos repositor
 
 #### Issue #1: `[RFC / Roadmap] Antonella Framework v2.0 — Extracción de runtime ligero, CLI require-dev y corrección de bugs heredados`
 - **Objetivo:** Adaptar el template de plugins WordPress para consumir `antonella-framework/antonella` como dependencia `require-dev`, extraer el runtime mínimo (~55 KB, 0 dependencias externas) a `antonella-framework/core` (o paquete core versionado), eliminar el monolito `antonella` (3.144L) de producción y corregir bugs críticos detectados en `v1.9.3`.
+- **Estado:** 🟡 En progreso — rama `v2` (base: `master` + merge `upstream/2.0.x`). Evidencia: commits `539ee51` (merge), `9110d06` (fixes), `d7e704f` (tests). Smoke test standalone: **20/20 asserts OK** (`php tests/smoke.php`).
 - **Checklist:**
-  - [ ] Eliminar script monolítico `antonella` (3.144L) del template de producción
-  - [ ] Extraer runtime (`Hooks`, `Api`, `Install`, `Request`, `Security`, `PostTypes`, `Shortcodes`, `Widgets`, `Gutenberg`, `Language`, `Admin`) a `antonella-framework/core` (`php: >=8.1`, **0 dependencias externas**)
-  - [ ] Configurar `composer.json` separando `require` (solo runtime ligero), `require-dev` (`antonella-framework/antonella` + `phpunit/phpunit`) y `scripts` de comodidad (`composer antonella`)
-  - [ ] Evaluar estrategia de aislamiento multi-plugin en WordPress (documentar convivencia de namespaces en `src/` vs `vendor/` compartido entre varios plugins Antonella en un mismo sitio)
-  - [ ] Corregir bugs heredados verificados en `src/`:
-    - `Hooks.php:30`: ruta hardcoded `antonella-framework.php` (rompe activación/desinstalación tras `updateproject`) y prioridades `null` en `add_filter`/`add_action`
-    - `Install.php:195`: variable indefinida `$safe_table_name`, `catch (Exception $e)` sin barra invertida (`\Exception`) en líneas 83/122/155 y versión `'1.9.2'` hardcoded en línea 251
-    - `Gutenberg.php:30,38`: `wp_enqueue_style(..., true)` y `wp_enqueue_script($blocks)` pasando array en vez de string, y migración hacia `register_block_type` / `block.json`
-    - `Api.php:40,44`: ruta forzada `/(?P<id>\d+)` y `'permission_callback' => '__return_true'` hardcoded
-    - `PostTypes.php:104,216,225-236`: clave `'gutemberg'` vs `'gutenberg'` del CLI, `$capabilities` asignado antes de definirse y `register_taxonomy($plural, ...)` en lugar de `$slug`
-    - `Request.php:54-60`: ejecución en `__construct()` antes de `init`, falta de distinción POST/GET al leer `$_REQUEST` y ausencia de verificación automática de nonce
-  - [ ] Incluir `.antonellaignore` oficial en el template
+  - [x] Eliminar script monolítico `antonella` (3.144L) del template de producción — ✅ launcher Symfony Console (~68 líneas) que carga comandos desde `vendor/antonella-framework/antonella` (commit `f1e593d` de cehojac, mergeado en `539ee51`)
+  - [ ] Extraer runtime (`Hooks`, `Api`, `Install`, `Request`, `Security`, `PostTypes`, `Shortcodes`, `Widgets`, `Gutenberg`, `Language`, `Admin`) a `antonella-framework/core` (`php: >=8.1`, **0 dependencias externas**) — ⏳ parcial: `ConfigRepository` (~3 KB, 0 deps) ya extraído; la extracción del runtime completo a paquete separado queda pendiente de decisión arquitectónica
+  - [x] Configurar `composer.json` separando `require` (solo runtime ligero), `require-dev` (`antonella-framework/antonella` + `phpunit/phpunit`) y `scripts` de comodidad (`composer antonella`) — ✅ `php >=8.1.0`, `require-dev`: `antonella-framework/antonella: 1.*` + `phpunit/phpunit: ^10.5 || ^11.0` (commit `9110d06`)
+  - [ ] Evaluar estrategia de aislamiento multi-plugin en WordPress (documentar convivencia de namespaces en `src/` vs `vendor/` compartido entre varios plugins Antonella en un mismo sitio) — ⏳ pendiente (documentación)
+  - [x] Corregir bugs heredados verificados en `src/` — ✅ todos corregidos en commit `9110d06`, verificados con `php -l` + smoke test:
+    - [x] `Hooks.php`: ruta hardcoded resuelta vía constante `ANTONELLA_PLUGIN_FILE` (definida en el archivo principal) + fallback de escaneo por header `Plugin Name` en `Config::plugin_file()`; prioridades/args por defecto `10`/`1` en `add_filter`/`add_action`
+    - [x] `Install.php`: `$safe_table_name` ya definida (merge `539ee51`); `catch (\Exception $e)` corregido en líneas 85/124/157; versión hardcodeada `'1.9.2'` eliminada → `Config::plugin_version()` lee el header `Version:` del archivo principal
+    - [x] `Gutenberg.php`: `wp_enqueue_style` media `'all'` (era `true`); `wp_enqueue_script($block)` con string; nueva vía `register_block_type()` en `init` para entradas `['path' => 'dir-con-block.json']` en `config/gutenberg.php` (formato legacy por string preservado)
+    - [x] `Api.php`: ruta completa por endpoint (`'route'`), `permission_callback` y `args` explícitos por endpoint en `config/api.php`; `__return_true` solo como fallback para formato posicional v1
+    - [x] `PostTypes.php`: clave `'gutenberg'` aceptada (alias legacy `'gutemberg'` mantenido); `$capabilities` definido antes de su uso en `$args`; `register_taxonomy($slug, ...)` en lugar de `$plural`
+    - [x] `Request.php`: procesamiento diferido a `init` (era en `__construct`); distinción `$_POST`/`$_GET` según el mapa de config; verificación automática de `_wpnonce` para POST (action = clave del mapping, opt-out `'nonce' => false`); `wp_die()` en lugar de `die()`
+  - [x] Incluir `.antonellaignore` oficial en el template — ✅ archivo creado con sintaxis `.gitignore` (commit `9110d06`)
 
 #### Issue #2: `feat(config): Carpeta config/ modular estilo Laravel (app, options, database, actions, filters, post, get, shortcodes, cpt, api...)`
 - **Descripción:** Dividir el monolítico `src/Config.php` en archivos declarativos `return [...]` dentro de `config/`, uno por cada apartado de WordPress, manteniendo el concepto de "índice del libro" y encapsulándolo mediante un `ConfigRepository` ligero (~3 KB, 0 dependencias).
+- **Estado:** 🟡 Parcial — `config/` existe con 10 archivos y `ConfigRepository` + facade `Config::get()` implementados (`539ee51`). Divergencias vs spec: `hooks.php` agrupa post/get/add_filter/add_action (spec pide `post.php`, `get.php`, `actions.php`, `filters.php`); `post_types.php` (spec: `cpt.php`); faltan `options.php`, `database.php`, `menu.php`, `blocks.php`.
 - **Criterios de aceptación:**
-  - [ ] Estructura `config/` con archivos dedicados (`app.php`, `options.php`, `database.php`, `actions.php`, `filters.php`, `post.php`, `get.php`, `shortcodes.php`, `cpt.php`, `taxonomies.php`, `api.php`, `menu.php`, `blocks.php`, `widgets.php`)
-  - [ ] Implementar `ConfigRepository` / helper `config('actions')` eliminando accesos directos a propiedades públicas (cumpliendo `oop_standards.md`)
-  - [ ] Permitir definir ruta completa y `permission_callback` explícito en cada endpoint REST de `config/api.php` (eliminando `__return_true` y `/(?P<id>\d+)` forzados en `Api.php`)
+  - [~] Estructura `config/` con archivos dedicados (`app.php`, `options.php`, `database.php`, `actions.php`, `filters.php`, `post.php`, `get.php`, `shortcodes.php`, `cpt.php`, `taxonomies.php`, `api.php`, `menu.php`, `blocks.php`, `widgets.php`) — ⏳ existen: `app`, `admin`, `api`, `gutenberg`, `hooks`, `post_types`, `security`, `shortcodes`, `taxonomies`, `widgets`; faltan/renombrar según spec
+  - [~] Implementar `ConfigRepository` / helper `config('actions')` eliminando accesos directos a propiedades públicas (cumpliendo `oop_standards.md`) — ⏳ `ConfigRepository` + `Config::get()` ✅ (`539ee51`); falta helper global `config()` y quedan accesos legacy internos (`Config::legacy()` los mantiene a propósito como adapter)
+  - [x] Permitir definir ruta completa y `permission_callback` explícito en cada endpoint REST de `config/api.php` (eliminando `__return_true` y `/(?P<id>\d+)` forzados en `Api.php`) — ✅ commit `9110d06`; verificado en smoke test (rutas keyed + posicionales v1)
 
 #### Issue #3: `feat(config): Sintaxis declarativa navegable para callbacks ([Controller::class, 'method']) con retrocompatibilidad v1` *(Issue separado)*
 - **Descripción:** Evaluar e implementar soporte y generación automática de referencias navegables `[Controller::class, 'method']` en los archivos `config/*.php` y en el runtime (`Hooks`, `Api`, `Shortcodes`, `Admin`, `Request`), manteniendo compatibilidad con strings v1 (`__NAMESPACE__ . '\Controllers\...'`).
+- **Estado:** ⬜ Pendiente.
 - **Nota técnica:** Peso **0 bytes** (sintaxis nativa de PHP resuelta en compilación); se gestiona en issue aparte para no acoplar la reestructuración de `config/` con la actualización de todos los resolvers y stubs.
 
 #### Issue #4: `feat(architecture): Estandarizar capa Services, Modelos ligeros por defecto y actualizar antonella-agent-pack`
 - **Descripción:** Incorporar `src/Services/` (y `src/Models/` según la estrategia ligera `$wpdb` por defecto + módulo Eloquent opcional) en el boilerplate v2 —sin `src/Middleware/`— y alinear `antonella-agent-pack` con la arquitectura real v2.
+- **Estado:** ⬜ Pendiente.
 - **Criterios de aceptación:**
   - [ ] Incluir `src/Services/` y `tests/` en el template inicial (sin `src/Middleware/`)
   - [ ] Actualizar `antonella-agent-pack`:
@@ -128,3 +154,4 @@ Este documento define los **Milestones e Issues públicos** para ambos repositor
 
 #### Issue #5: `feat(migration): Guía de actualización v1.9 -> v2.0 y LegacyConfigAdapter`
 - **Descripción:** Proveer la guía oficial `UPGRADE_GUIDE_V1_TO_V2.md` (tabla de impacto, ejemplos Antes/Después, manejo nativo de permisos en WP sin Middleware y pasos de verificación) junto con un `LegacyConfigAdapter` opcional (~1–2 KB en PHP puro) para compatibilidad progresiva con `src/Config.php` de la v1.
+- **Estado:** 🟡 Parcial — el fallback legacy ya está integrado en `Config::get()`/`Config::all()` (mapeo de propiedades públicas v1 → archivos `config/*.php`, commits `539ee51`/`f1e593d`), lo que cumple el rol de `LegacyConfigAdapter`. Pendiente: `UPGRADE_GUIDE_V1_TO_V2.md`.
