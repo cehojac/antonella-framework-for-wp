@@ -1,0 +1,146 @@
+# Decisiones y trabajo pendiente — Antonella v2
+
+Documento de trabajo con los puntos que **no se pueden resolver desde este
+repo** (requieren decisión de upstream o viven en otros repositorios), con la
+justificación de por qué están pendientes y el borrador de issue listo para
+lanzar.
+
+## Dónde lanzar cada issue
+
+| # | Decisión pendiente | Repo destino | URL de issues |
+|---|---|---|---|
+| 1 | Extracción del runtime a `antonella-framework/core` | `cehojac/antonella-framework-for-wp` | https://github.com/cehojac/antonella-framework-for-wp/issues |
+| 2 | Documentación de convivencia multi-plugin | mismo repo (puede ser sección del #1) | https://github.com/cehojac/antonella-framework-for-wp/issues |
+| 3 | Actualizar `antonella-agent-pack` a la API v2 | `cehojac/antonella-agent-pack` | https://github.com/cehojac/antonella-agent-pack/issues |
+
+Referencia útil: existe `antonella-framework/wordpress-eloquent-models`
+(probable módulo Eloquent opcional del spec de modelos).
+
+---
+
+## Issue 1 — Extracción del runtime a `antonella-framework/core`
+
+**Por qué está pendiente:** mover `src/` a un paquete Composer en `vendor/`
+implica crear/publicar un repo nuevo bajo la org `antonella-framework` y
+redefine cómo `php antonella namespace` / `updateproject` reescriben `CH\`.
+Es una decisión de arquitectura que debe consensuarse con el autor
+(cehojac) antes de ejecutarse; hacerlo unilateralmente rompería el
+acoplamiento upstream ↔ fork.
+
+**Repo:** `cehojac/antonella-framework-for-wp`
+**Título:** `RFC: Extraer runtime a paquete Composer antonella-framework/core`
+
+```markdown
+## Contexto
+La v2 (rama `2.0.x` + trabajo en `realdaveblanch/antonella-framework-for-wp#v2`)
+ya tiene el runtime consolidado: `ConfigRepository`, `Hooks`, `Api`, `Install`,
+`Request`, `Security`, `PostTypes`, `Shortcodes`, `Widgets`, `Gutenberg`,
+`Language`, `Admin`, `CallbackResolver` (~60 KB, 0 dependencias externas,
+PHP >= 8.1).
+
+El roadmap contempla mover ese runtime a un paquete `antonella-framework/core`
+instalado vía `require` en `vendor/`, dejando el boilerplate como "capa de
+configuración + controllers del usuario".
+
+## Decisión a tomar
+1. ¿Se crea el repo `antonella-framework/core` con los archivos `src/` actuales?
+2. ¿Cómo afecta a `php antonella namespace` / `updateproject`? Hoy reescriben
+   `CH\` en `src/`; si el runtime vive en `vendor/` ya no se puede reescribir,
+   así que el namespace personalizado pasaría a aplicar solo a `config/` y a
+   las clases de usuario (Controllers/Services/Models). ¿Es aceptable?
+3. Alternativa más simple: mantener `src/` en el template y NO extraer paquete
+   (el runtime ya es 0-dependencias; la ganancia sería solo versionado).
+
+## Por qué es bloqueante
+De esta decisión depende la documentación de convivencia multi-plugin:
+si dos plugins hechos con Antonella comparten `vendor/`, el paquete `core`
+se instala una vez; si el runtime va embebido en cada plugin, hay que
+documentar el aislamiento por namespace.
+
+## Estado actual (fork realdaveblanch, rama v2)
+- `ConfigRepository` ya funciona como núcleo extraíble (0 deps, ~122 líneas)
+- `composer.json` ya separa `require` (solo `php >=8.1`) de `require-dev`
+- Smoke test standalone cubre el runtime sin WordPress
+```
+
+---
+
+## Issue 2 — Convivencia multi-plugin
+
+**Por qué está pendiente:** el contenido de esta documentación depende
+directamente del resultado del Issue 1 (si el runtime va embebido o en
+`vendor/` cambia completamente la estrategia de aislamiento). Documentarlo
+antes podría obligar a reescribirlo.
+
+**Repo:** `cehojac/antonella-framework-for-wp`
+**Recomendación:** sección/comentario dentro del Issue 1; issue propio solo
+si se prefiere trazabilidad separada.
+
+```markdown
+## Contexto
+Dos plugins generados con Antonella en el mismo WordPress pueden compartir
+namespace `CH\` y funciones globales (`config()`, helpers). Hay que documentar
+la estrategia oficial.
+
+## Decisión a tomar
+- Opción A: exigir que `php antonella namespace` dé un namespace único por
+  plugin (ej. `MyPlugin\`) — ya funciona así hoy, solo falta documentarlo.
+- Opción B: si se extrae `antonella-framework/core`, el runtime es compartido
+  vía Composer y la convivencia es trivial — la doc se reduce a "usa
+  namespaces únicos en Controllers".
+- Verificar que helpers globales (`config()`, blade) usen guards
+  `function_exists` para no redeclararse entre plugins.
+```
+
+---
+
+## Issue 3 — Actualizar `antonella-agent-pack` a la API v2
+
+**Por qué está pendiente:** es un repo externo (no clonado en este workspace)
+y sus normatives deben documentar la **API final** de v2 — actualizarlo antes
+de cerrar la decisión del Issue 1 arriesga a documentar una arquitectura que
+cambie (runtime en `src/` vs en `vendor/`).
+
+**Repo:** `cehojac/antonella-agent-pack`
+**Título:** `feat: Alinear normatives y skills con la arquitectura v2`
+
+```markdown
+## Contexto
+El agent-pack documenta la arquitectura v1 (`config/Config.php` monolítico,
+`src/Middleware/`, comando `makeup`). La v2 ya tiene la API casi cerrada
+(rama `v2` en realdaveblanch/antonella-framework-for-wp).
+
+## Cambios necesarios
+- `normative/architecture_standards.md`: `config/Config.php` → `config/*.php`
+  (16 archivos) + `Config::get()` + aliases; eliminar `src/Middleware/`;
+  añadir `src/Services/` y `src/Models/` (modelo `$wpdb` ligero por defecto,
+  Eloquent opcional vía `antonella-framework/wordpress-eloquent-models`)
+- `normative/security_standards.md`: nombres reales de `Security.php`
+  (`verify_nonce`, `check_user_capability`); documentar nonce automático en
+  POST de `Request` y `permission_callback` obligatorio en REST
+- `normative/database_standards.md`: `config/database.php` (`tables`/`updates`)
+  + estrategia Model `$wpdb` vs Eloquent opcional
+- `normative/deployment.md` + `skills/04-audit-and-release/`:
+  `makeup` → `build` + `.antonellaignore` + `audit` (`wp plugin check`)
+- Callbacks: documentar sintaxis `[Class::class, 'method']` +
+  `CallbackResolver` (retrocompat v1)
+
+## Prerequisito
+Esperar a que se resuelva el issue de extracción `core` para no documentar
+dos veces si el runtime se mueve a `vendor/`.
+```
+
+---
+
+## Estado de bloqueo respecto a la v2
+
+El boilerplate (este repo) está **funcionalmente completo** para v2 salvo
+estos puntos — ninguno bloquea empezar el trabajo del CLI:
+
+- La extracción a `core` es **empaquetado/versionado, no funcional**: el CLI
+  ya funciona hoy como `require-dev` con el runtime embebido en `src/`.
+- La doc multi-plugin es **solo documentación**.
+- El agent-pack es **tooling de IA externo** al producto.
+
+Lo que queda para la v2 completa son los **5 issues del repo CLI**
+(`antonella-framework/antonella`), que se ejecutan en ese repositorio.
