@@ -7,5 +7,5 @@ return [
     // Opt out per key: 'my_post_key' => ['callback' => ..., 'nonce' => false]
     // Callback syntax (v2, IDE-navigable): [Controllers\MyController::class, 'handle_post']
     // Callback syntax (v1): __NAMESPACE__ . '\\Controllers\\MyController::handle_post'
-    'submit_antonella_config' => __NAMESPACE__ . '\\Controllers\\ExampleController::process_form',
+    'submit_antonella_config' => [CH\Controllers\ExampleController::class, 'process_form'],
 ];
