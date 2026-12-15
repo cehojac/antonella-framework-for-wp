@@ -37,10 +37,8 @@ class PostTypes
   */
     public function register_post_type($pt)
     {
-      $img = explode('.', $pt['image']);
-      $image = (isset($img[1]) && strlen($img[1]) <= 4) ? plugins_url('assets/img/' . $pt['image'], dirname(__FILE__)) : $pt['image'];
+      $image = MenuIcon::resolve($pt['image'] ?? '');
       $translate = Config::get('app.language_name', 'antonella');
-
       $singular = $pt['singular'];
       $plural = $pt['plural'];
       $slug = $pt['slug'];

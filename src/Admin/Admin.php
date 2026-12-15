@@ -3,6 +3,7 @@
 namespace CH\Admin;
 
 use CH\Config;
+use CH\MenuIcon;
 use CH\Security;
 use CH\CallbackResolver;
 
@@ -41,8 +42,8 @@ class Admin
             }
             $capability = $param['capability'] ?? 'manage_options';
             if (is_array($param['path'] ?? null) && $param['path'][0] == 'page') {
-                $icon = $param['icon'] ? $param['icon'] : 'antonella-icon.png';
-                add_menu_page($param['name'], $param['name'], $capability, $param['slug'], $callback, plugins_url('../../assets/img/' . $icon, __FILE__));
+                $icon = MenuIcon::resolve($param['icon'] ?? '');
+                add_menu_page($param['name'], $param['name'], $capability, $param['slug'], $callback, $icon);
                 if (isset($param['subpages'])) {
                     foreach ($param['subpages'] as $subpage) {
                         $sub_callback = CallbackResolver::resolve($subpage['function'] ?? null);
