@@ -1,4 +1,4 @@
-<?php 
+<?php
 namespace CH\Admin;
 
 use CH\Config;
@@ -6,8 +6,8 @@ use CH\CallbackResolver;
 
 class Dashboard
 {
-    var $array_dashboard;
-    var $files_dashboard;
+    public $array_dashboard;
+    public $files_dashboard;
     public function __construct()
     {
         $this->array_dashboard = Config::get('admin.dashboard', []);
@@ -18,19 +18,21 @@ class Dashboard
     {
         $dashboard= new Dashboard;
         $datas=$dashboard->array_dashboard;
-        if (count($datas)>0&&$datas[0]['name']<>'')
+        // Skip individual entries with empty names — checking only
+        // $datas[0] would gate the whole list on the first row.
+        foreach($datas as $data)
         {
-            foreach($datas as $data)
-            {
-                $callback = CallbackResolver::resolve($data['function'] ?? null);
-                if ($callback === null) {
-                    continue;
-                }
-                $control = isset($data['callback']) && $data['callback'] !== ''
-                    ? CallbackResolver::resolve($data['callback'])
-                    : null;
-                wp_add_dashboard_widget($data['slug'],$data['name'],$callback,$control,$data['args'] ?? null);
+            if (($data['name'] ?? '') === '' || ($data['slug'] ?? '') === '') {
+                continue;
             }
+            $callback = CallbackResolver::resolve($data['function'] ?? null);
+            if ($callback === null) {
+                continue;
+            }
+            $control = isset($data['callback']) && $data['callback'] !== ''
+                ? CallbackResolver::resolve($data['callback'])
+                : null;
+            wp_add_dashboard_widget($data['slug'],$data['name'],$callback,$control,$data['args'] ?? null);
         }
     }
 

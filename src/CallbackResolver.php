@@ -34,14 +34,20 @@ class CallbackResolver
             $spec = explode('::', $spec, 2);
         }
 
-        // [Class::class, 'method'] with a non-static method -> instantiate
+        // [Class::class, 'method'] with a non-static method -> instantiate.
+        // Instantiation is restricted to the plugin's own namespace —
+        // config-declared callbacks must be plugin classes, never an
+        // arbitrary autoloadable class with constructor side-effects.
         if (is_array($spec)
             && isset($spec[0], $spec[1])
             && is_string($spec[0]) && is_string($spec[1])
             && class_exists($spec[0])
             && method_exists($spec[0], $spec[1])
         ) {
-            return [new $spec[0](), $spec[1]];
+            $class = ltrim($spec[0], '\\');
+            if (str_starts_with($class, __NAMESPACE__ . '\\')) {
+                return [new $class(), $spec[1]];
+            }
         }
 
         return null;

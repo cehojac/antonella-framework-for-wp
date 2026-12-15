@@ -132,6 +132,42 @@ dos veces si el runtime se mueve a `vendor/`.
 
 ---
 
+## Issue 4 — Guards `ABSPATH` en el runtime (hallazgo del test E2E 2024-12-15)
+
+**Repo destino:** `cehojac/antonella-framework-for-wp`
+**Título sugerido:** `feat(security): ABSPATH guards en archivos del runtime`
+
+```markdown
+## Contexto
+`antonella doctor` sobre un proyecto real reporta ~34 errores
+`ABSPATH_GUARD`: ningún archivo `src/**/*.php` del runtime tiene
+`defined('ABSPATH')` — plugin-check y la convención WP esperan el guard
+en cada PHP file del plugin.
+
+## Por qué no es un parche trivial
+- `src/helpers.php` se carga vía composer `files` autoload → se incluye en
+  cualquier proceso PHP que toque `vendor/autoload.php` — incluido
+  `php antonella` (CLI, sin WordPress → ABSPATH indefinido → `exit`
+  mataría la consola).
+- `src/Helpers/*.php` se incluyen desde `helpers.php` → mismo problema.
+- `src/Commands/*` del usuario los carga la CLI con `include_once` → idem.
+- `src/Config.php` lo lee el CLI en proyectos v1 (`newConfig()`) → idem.
+
+## Opciones
+- A) Guard en clases lazy-loaded (Controllers/Models/Services/Widgets/
+  core `Api/Install/Request/…`), excluyendo `helpers.php`, `Helpers/`,
+  `Commands/`, `Config.php` — la CLI nunca las toca en runtime plugin.
+- B) Guard condicional con la CLI definiendo `ANTONELLA_CLI` — cubre todo
+  pero añade contrato entre repos.
+- C) Documentar "no guard" como decisión consciente — archivos de clase
+  sin side-effects no ejecutan nada si se piden directo.
+
+Recomendación: A. Verificación: `php tests/smoke.php` (define ABSPATH) +
+`php antonella list` en proyecto (no debe morir).
+```
+
+---
+
 ## Estado de bloqueo respecto a la v2
 
 El boilerplate (este repo) está **funcionalmente completo** para v2 salvo

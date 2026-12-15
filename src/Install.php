@@ -106,10 +106,16 @@ class Install
         
         foreach ($tables as $table_config) {
             try {
+                // Table names are developer-authored config, but validate the
+                // identifier anyway — a bad name must fail loudly, not produce
+                // malformed SQL.
+                if (!preg_match('/^[A-Za-z_]\w*$/', (string) ($table_config['name'] ?? ''))) {
+                    throw new \Exception("Invalid table name in config/database.php: " . var_export($table_config['name'] ?? null, true));
+                }
                 $table_name = self::$wpdb->prefix . $table_config['name'];
-                
+
                 // Build complete SQL with proper formatting for dbDelta
-                $sql = "CREATE TABLE {$table_name} (\n";
+                $sql = "CREATE TABLE `{$table_name}` (\n";
                 $sql .= $table_config['columns'] . "\n";
                 $sql .= ") " . self::$charset_collate . ";";
                 
@@ -189,13 +195,22 @@ class Install
             return false; // Column already exists
         }
         
-        // Add the column with manual escaping for identifiers
-        $safe_table_name = esc_sql($table_name);
-        $safe_column_name = esc_sql($column['name']);
-        $safe_definition = esc_sql($column['definition']);
-        
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- Direct query needed for table structure modification, identifiers escaped manually for DDL operation
-        $result = self::$wpdb->query("ALTER TABLE `" . $safe_table_name . "` ADD COLUMN `" . $safe_column_name . "` " . $safe_definition);
+        // Column name is an identifier — %i prepares it correctly (esc_sql
+        // only escapes string literals and would be wrong here). The column
+        // 'definition' is developer-authored DDL by design (it IS the schema
+        // fragment), so it cannot be escaped — only the identifier can.
+        if (!preg_match('/^[A-Za-z_]\w*$/', (string) ($column['name'] ?? ''))) {
+            throw new \Exception("Invalid column name in config/database.php: " . var_export($column['name'] ?? null, true));
+        }
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery.NoCaching -- Direct query needed for table structure modification
+        $result = self::$wpdb->query(
+            self::$wpdb->prepare(
+                'ALTER TABLE %i ADD COLUMN %i ' . $column['definition'],
+                $table_name,
+                $column['name']
+            )
+        );
         
         if ($result === false) {
             throw new \Exception(esc_html("Failed to add column '{$column['name']}' to table '{$table_name}'"));

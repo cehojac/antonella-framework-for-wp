@@ -36,6 +36,15 @@ abstract class Model
         return static::db()->prefix . static::$table;
     }
 
+    /** SQL identifier validation — column names must be plain identifiers. */
+    protected static function validIdent(string $ident): string
+    {
+        if (!preg_match('/^[A-Za-z_]\w*$/', $ident)) {
+            throw new \InvalidArgumentException('Invalid SQL identifier: ' . var_export($ident, true));
+        }
+        return $ident;
+    }
+
     /**
      * Find a row by primary key.
      *
@@ -45,8 +54,9 @@ abstract class Model
     {
         $row = static::db()->get_row(
             static::db()->prepare(
-                'SELECT * FROM %i WHERE ' . static::$primary_key . ' = %s LIMIT 1',
+                'SELECT * FROM %i WHERE %i = %s LIMIT 1',
                 static::table(),
+                static::validIdent(static::$primary_key),
                 $id
             ),
             ARRAY_A
@@ -64,7 +74,10 @@ abstract class Model
         $sql = 'SELECT * FROM %i';
         $params = [static::table()];
         if ($column !== null) {
-            $sql .= ' WHERE ' . $column . ' = %s';
+            // %i for the identifier — request-driven column names are a
+            // sink without it; validIdent rejects anything non-identifier.
+            $sql .= ' WHERE %i = %s';
+            $params[] = static::validIdent($column);
             $params[] = $value;
         }
         if ($limit > 0) {

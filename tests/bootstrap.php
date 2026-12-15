@@ -41,6 +41,9 @@ if (!function_exists('get_option')) {
     function add_option($k, $v) { $GLOBALS['__options'][$k] = $v; return true; }
     function delete_option($k) { unset($GLOBALS['__options'][$k]); return true; }
     function current_user_can(...$a) { return true; }
+    function is_user_logged_in() { return false; }
+    function __return_true() { return true; }
+    function __return_false() { return false; }
 }
 
 // Sanitize / escape / i18n ---------------------------------------------------

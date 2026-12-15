@@ -85,7 +85,9 @@ class Request
             }
 
             $callback = CallbackResolver::resolve($callback);
-            if ($callback !== null) {
+            // Only scalar input is forwarded — `?key[]=x` arrays would
+            // TypeError in sanitize_text_field and are never valid here.
+            if ($callback !== null && is_scalar($source[$key])) {
                 // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nonce verified above for POST; not required for GET
                 $sanitized_value = sanitize_text_field(wp_unslash($source[$key]));
                 call_user_func_array($callback, [$sanitized_value]);

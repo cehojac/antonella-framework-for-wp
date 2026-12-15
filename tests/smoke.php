@@ -20,6 +20,9 @@ function wp_register_script(...$a) { $GLOBALS['__hooks']['reg_script'][] = $a; r
 function wp_enqueue_script(...$a) { $GLOBALS['__hooks']['enq_script'][] = $a; return true; }
 function wp_enqueue_style(...$a) { $GLOBALS['__hooks']['enq_style'][] = $a; return true; }
 function trailingslashit($s) { return rtrim($s, '/\\') . '/'; }
+function is_user_logged_in() { return false; }
+function __return_true() { return true; }
+function __return_false() { return false; }
 function esc_html__($s, $d = null) { return $s; }
 function esc_html($s) { return $s; }
 function __($s, $d = null) { return $s; }
@@ -101,11 +104,15 @@ $last = end($GLOBALS['__hooks']['actions']);
 check("dynamic action defaults priority=10 args=1", $last[0] === 'test_hook' && $last[2] === 10 && $last[3] === 1);
 
 // --- CallbackResolver: v1 strings + v2 [Class::class, 'method'] ---
+// Instance targets must live in the plugin namespace — alias the global
+// fixture into CH\ to simulate a config-declared plugin class.
+class_alias(SmokeController::class, 'CH\\SmokeController');
 check("resolver: plain function string", CallbackResolver::resolve('strlen') === 'strlen');
 check("resolver: v1 'Class::static' string", call_user_func(CallbackResolver::resolve('SmokeController::handle_static')) === 'static-ok');
 check("resolver: v2 [class, static method]", call_user_func(CallbackResolver::resolve([SmokeController::class, 'handle_static'])) === 'static-ok');
-check("resolver: v2 [class, instance method] auto-instantiates", call_user_func(CallbackResolver::resolve([SmokeController::class, 'handle_instance'])) === 'instance-ok');
-check("resolver: v1 'Class::instance' string auto-instantiates", call_user_func(CallbackResolver::resolve('SmokeController::handle_instance')) === 'instance-ok');
+check("resolver: v2 [class, instance method] auto-instantiates", call_user_func(CallbackResolver::resolve(['CH\\SmokeController', 'handle_instance'])) === 'instance-ok');
+check("resolver: v1 'Class::instance' string auto-instantiates", call_user_func(CallbackResolver::resolve('CH\\SmokeController::handle_instance')) === 'instance-ok');
+check("resolver: foreign class not instantiated", CallbackResolver::resolve([SmokeController::class, 'handle_instance']) === null);
 check("resolver: closure passes through", call_user_func(CallbackResolver::resolve(fn() => 'closure-ok')) === 'closure-ok');
 check("resolver: unresolvable returns null", CallbackResolver::resolve('NoSuchClass::nope') === null && CallbackResolver::resolve([SmokeController::class, 'nope']) === null);
 
@@ -113,7 +120,7 @@ check("resolver: unresolvable returns null", CallbackResolver::resolve('NoSuchCl
 Config::set('api.routes', [
     ['route' => 'items/(?P<id>\d+)', 'methods' => 'GET', 'callback' => 'strlen', 'permission_callback' => '__return_true', 'args' => ['id' => []]],
     ['legacy', 'POST', 'strlen'], // v1 positional
-    ['route' => 'nav', 'methods' => 'GET', 'callback' => [SmokeController::class, 'handle_instance']],
+    ['route' => 'nav', 'methods' => 'GET', 'callback' => ['CH\\SmokeController', 'handle_instance']],
     ['broken'],                  // invalid, must be skipped
 ]);
 Api::index();
@@ -124,7 +131,7 @@ check("keyed route keeps permission_callback", $rest[0][2]['permission_callback'
 check("keyed route keeps args", $rest[0][2]['args'] === ['id' => []]);
 check("positional route no forced id pattern", $rest[1][1] === '/legacy');
 check("v2 array callback resolved in route", is_array($rest[2][2]['callback']) && is_object($rest[2][2]['callback'][0]));
-check("v2 permission fallback to __return_true", $rest[2][2]['permission_callback'] === '__return_true');
+check("v2 keyed route without permission fails closed", $rest[2][2]['permission_callback'] === 'is_user_logged_in');
 
 // --- Request: POST/GET distinction + auto nonce ---
 Config::set('post', ['my_action' => function ($v) { $GLOBALS['__called'][] = ['post', $v]; }]);

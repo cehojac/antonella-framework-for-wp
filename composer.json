@@ -44,6 +44,7 @@
         }
     },
     "scripts":{
+        "antonella": "@php antonella",
         "post-create-project-cmd": [
             "php antonella namespace",
             "php antonella updateproject"

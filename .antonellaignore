@@ -26,6 +26,12 @@ node_modules/
 package.json
 package-lock.json
 vite.config.*
+composer.json
+composer.lock
+phpunit.xml
+phpunit.xml.dist
+.phpunit.cache/
+vendor/bin/
 
 # Docs not needed in production
 ROADMAP_AND_ISSUES.md
@@ -33,6 +39,8 @@ SECURITY.md
 readme.md
 CHANGELOG.md
 CONTRIBUTING.md
+PENDING.md
+UPGRADE_GUIDE_V1_TO_V2.md
 
 # Local environment & runtime storage
 .env
@@ -42,6 +50,11 @@ storage/logs/*
 tmp/
 *.log
 
+# Build artifacts
+*.zip
+*.tar
+*.tar.gz
+
 # OS & editor junk
 .DS_Store
 Thumbs.db
@@ -49,3 +62,4 @@ Thumbs.db
 .idea/
 .agents/
 .claude/
+.antonellaignore
