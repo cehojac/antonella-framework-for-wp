@@ -9,7 +9,7 @@ Este documento define los **Milestones e Issues públicos** para ambos repositor
 ## 📊 Panel de Progreso v2
 
 > Rama de trabajo: **`v2`** en `realdaveblanch/antonella-framework-for-wp` (base: `master` + merge de `upstream/2.0.x`).
-> Verificación actual: `php -l` limpio en todo `src/` + `config/` + **smoke test 27/27 asserts** (`php tests/smoke.php`).
+> Verificación actual: `php -l` limpio en todo `src/` + `config/` + **smoke test 36/36 asserts** (`php tests/smoke.php`).
 
 | Repo | Issue | Título corto | Estado | Evidencia |
 | :--- | :--- | :--- | :--- | :--- |
@@ -20,7 +20,7 @@ Este documento define los **Milestones e Issues públicos** para ambos repositor
 | CLI | #5 | `doctor`/`audit` híbrido (estático + Plugin Check Docker) | ⬜ Pendiente | Repo CLI externo; prerequisito Docker (wpcli + plugin-check) ya presente en `docker-compose.yaml` |
 | FW | #1 | Runtime ligero + CLI require-dev + bugs heredados | 🟡 En progreso | `539ee51`, `7d34110`, `7afec8a` — 7/9 puntos del checklist; quedan 2 con justificación en la sección del issue |
 | FW | #2 | Carpeta `config/` modular + `ConfigRepository` | ✅ Completado | `4706e34` — 16 archivos spec + aliases + helper `config()`; smoke test 27/27 |
-| FW | #3 | Sintaxis `[Controller::class, 'method']` retrocompatible | ⬜ Pendiente | El propio roadmap lo separa para no acoplar resolvers con la reestructuración de `config/`; desbloqueado tras `4706e34` |
+| FW | #3 | Sintaxis `[Controller::class, 'method']` retrocompatible | ✅ Completado | `02cf1c2` — `CallbackResolver` + wiring en 7 consumidores; smoke test 36/36 |
 | FW | #4 | `src/Services/`, modelos ligeros, agent-pack | ⬜ Pendiente | `antonella-agent-pack` es repo externo: se alinea al cerrar la arquitectura v2 (los normatives deben documentar la API final) |
 | FW | #5 | Guía migración v1→v2 + `LegacyConfigAdapter` | 🟡 Parcial | `Config::legacy()` + aliases ya actúan como adapter (`539ee51`, `4706e34`); la guía se redacta al final del milestone para reflejar la API final |
 
@@ -140,7 +140,8 @@ Leyenda: ⬜ pendiente · 🟡 en progreso/parcial · ✅ completado y verificad
 
 #### Issue #3: `feat(config): Sintaxis declarativa navegable para callbacks ([Controller::class, 'method']) con retrocompatibilidad v1` *(Issue separado)*
 - **Descripción:** Evaluar e implementar soporte y generación automática de referencias navegables `[Controller::class, 'method']` en los archivos `config/*.php` y en el runtime (`Hooks`, `Api`, `Shortcodes`, `Admin`, `Request`), manteniendo compatibilidad con strings v1 (`__NAMESPACE__ . '\Controllers\...'`).
-- **Estado:** ⬜ Pendiente.
+- **Estado:** ✅ Completado — commit `02cf1c2`. Smoke test **36/36 asserts OK**.
+- **Implementación:** `src/CallbackResolver.php` centraliza la resolución: strings `'Class::method'` (v1), arrays `[Class::class, 'method']` (v2, estáticos o instanciados automáticamente si el método no es estático), `[$instancia, 'method']` y closures. Integrado en `Hooks` (actions + filters), `Api` (callback + permission_callback), `Request` (post/get), `Shortcodes`, `Admin` (menu + subpages + options pages), `Dashboard` (widgets + control callbacks) y `Widgets` (acepta `[Clase::class]`). Ejemplos `config/*.php` actualizados a sintaxis v2 con nota v1.
 - **Nota técnica:** Peso **0 bytes** (sintaxis nativa de PHP resuelta en compilación); se gestiona en issue aparte para no acoplar la reestructuración de `config/` con la actualización de todos los resolvers y stubs.
 
 #### Issue #4: `feat(architecture): Estandarizar capa Services, Modelos ligeros por defecto y actualizar antonella-agent-pack`
