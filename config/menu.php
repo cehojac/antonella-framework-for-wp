@@ -7,7 +7,7 @@ return [
     [
         'path' => ['page'],
         'name' => 'Hello World',
-        'function' => __NAMESPACE__ . '\\Controllers\\ExampleController::adminPage',
+        'function' => [CH\Controllers\ExampleController::class, 'adminPage'],
         'icon' => 'antonella-icon.png',
         'slug' => 'antonella-example',
     ],
@@ -15,11 +15,11 @@ return [
     // [
     //     'path' => ['page'],
     //     'name' => 'My Plugin',
-    //     'function' => __NAMESPACE__ . '\\Controllers\\MyController::adminPage',
+    //     'function' => [CH\Controllers\MyController::class, 'adminPage'],
     //     'icon' => 'my-icon.png',
     //     'slug' => 'my-plugin',
     //     'subpages' => [
-    //         ['name' => 'Settings', 'slug' => 'my-plugin-settings', 'function' => __NAMESPACE__ . '\\Controllers\\MyController::settingsPage'],
+    //         ['name' => 'Settings', 'slug' => 'my-plugin-settings', 'function' => [CH\Controllers\MyController::class, 'settingsPage']],
     //     ],
     // ],
 ];
