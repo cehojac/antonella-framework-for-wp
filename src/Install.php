@@ -14,7 +14,7 @@ use CH\Config;
  * - Error handling and logging
  * 
  * @package Antonella Framework
- * @version 1.9.2
+ * @version 2.0.0
  * @since 1.0.0
  */
 class Install
@@ -82,7 +82,7 @@ class Install
             // Update plugin version
             $install->update_plugin_version();
             
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             self::$errors[] = 'Installation failed: ' . $e->getMessage();
     
             
@@ -121,7 +121,7 @@ class Install
                     throw new \Exception(esc_html("Failed to create table: {$table_name}"));
                 }
                 
-            } catch (Exception $e) {
+            } catch (\Exception $e) {
                 self::$errors[] = "Table creation error: " . $e->getMessage();
                 $success = false;
             }
@@ -154,7 +154,7 @@ class Install
             foreach ($columns as $column) {
                 try {
                     $this->add_column_if_not_exists($full_table_name, $column);
-                } catch (Exception $e) {
+                } catch (\Exception $e) {
                     self::$errors[] = "Column addition error: " . $e->getMessage();
                     $success = false;
                 }
@@ -251,9 +251,9 @@ class Install
     private function update_plugin_version()
     {
         $current_version = get_option('antonella_framework_version', '0.0.0');
-        $new_version = '1.9.2'; // Should match plugin header
+        $new_version = Config::plugin_version();
         
-        if (version_compare($current_version, $new_version, '<')) {
+        if ($new_version && version_compare($current_version, $new_version, '<')) {
             update_option('antonella_framework_version', $new_version);
 
         }

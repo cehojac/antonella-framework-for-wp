@@ -97,6 +97,50 @@ class Config
         }
     }
 
+    /**
+     * Absolute path to the plugin's main file.
+     * Uses ANTONELLA_PLUGIN_FILE when defined; otherwise scans the plugin
+     * root for the file carrying the "Plugin Name" header, so lifecycle
+     * hooks keep working after the plugin is renamed.
+     *
+     * @return string|null
+     */
+    public static function plugin_file(): ?string
+    {
+        if (defined('ANTONELLA_PLUGIN_FILE')) {
+            return ANTONELLA_PLUGIN_FILE;
+        }
+        if (!function_exists('get_file_data')) {
+            require_once ABSPATH . 'wp-includes/functions.php';
+        }
+        $plugin_dir = dirname(__DIR__);
+        foreach (glob($plugin_dir . '/*.php') ?: [] as $file) {
+            $data = get_file_data($file, ['Name' => 'Plugin Name']);
+            if (!empty($data['Name'])) {
+                return $file;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Version declared in the main plugin file header.
+     *
+     * @return string|null
+     */
+    public static function plugin_version(): ?string
+    {
+        $file = self::plugin_file();
+        if (!$file) {
+            return null;
+        }
+        if (!function_exists('get_plugin_data')) {
+            require_once ABSPATH . 'wp-admin/includes/plugin.php';
+        }
+        $data = get_plugin_data($file, false, false);
+        return $data['Version'] ?? null;
+    }
+
     // ---- Internal helpers -------------------------------------------------
 
     protected static function repo(): ConfigRepository

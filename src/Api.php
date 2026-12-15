@@ -34,30 +34,42 @@ class Api
         $namespace = $endpoint_name . '/v' . $version;
         
         foreach ($endpoints as $endpoint) {
-            if (self::is_valid_endpoint($endpoint)) {
-                \register_rest_route(
-                    $namespace,
-                    '/' . $endpoint[0] . '/(?P<id>\d+)',
-                    [
-                        'methods' => $endpoint[1],
-                        'callback' => $endpoint[2],
-                        'permission_callback' => '__return_true', // Override in your callbacks
-                    ]
-                );
+            if (!self::is_valid_endpoint($endpoint)) {
+                continue;
             }
+            $route = $endpoint['route'] ?? $endpoint[0];
+            // Explicit permission_callback per endpoint; '__return_true' kept
+            // only as fallback so v1 positional routes keep working.
+            $permission_callback = $endpoint['permission_callback'] ?? $endpoint[3] ?? '__return_true';
+            $args = $endpoint['args'] ?? [];
+
+            \register_rest_route(
+                $namespace,
+                '/' . ltrim($route, '/'),
+                [
+                    'methods' => $endpoint['methods'] ?? $endpoint[1],
+                    'callback' => $endpoint['callback'] ?? $endpoint[2],
+                    'permission_callback' => $permission_callback,
+                    'args' => $args,
+                ]
+            );
         }
     }
     
     /**
-     * Validate endpoint configuration
+     * Validate endpoint configuration.
+     * Supports keyed arrays (route/methods/callback/permission_callback/args)
+     * and the legacy positional format [route, methods, callback, permission].
+     *
      * @param array $endpoint Endpoint configuration array
      * @return bool True if valid, false otherwise
      */
     private static function is_valid_endpoint($endpoint)
     {
-        return isset($endpoint[0], $endpoint[1], $endpoint[2]) &&
-               !empty($endpoint[0]) &&
-               !empty($endpoint[1]) &&
-               is_callable($endpoint[2]);
+        $route = $endpoint['route'] ?? $endpoint[0] ?? null;
+        $methods = $endpoint['methods'] ?? $endpoint[1] ?? null;
+        $callback = $endpoint['callback'] ?? $endpoint[2] ?? null;
+
+        return !empty($route) && !empty($methods) && is_callable($callback);
     }
 }

@@ -12,24 +12,31 @@ class Request
 {
     public $post_data = array();
     public $get_data = array();
+
     /**
-     * Index function
-     * Create the process data
+     * Defer processing to the init hook so WordPress is fully loaded
+     * (pluggable functions, current user, nonces) before handling input.
      * @return void
      */
     public function __construct()
     {
-        // Load POST/GET mappings from configuration (with legacy fallback)
-        $postMap = Config::get('hooks.post', []);
-        $getMap  = Config::get('hooks.get', []);
-        $this->process($postMap);
-        $this->process($getMap);
+        \add_action('init', [$this, 'handle_requests']);
+    }
+
+    /**
+     * Process the configured POST and GET mappings.
+     * @return void
+     */
+    public function handle_requests()
+    {
+        $this->process(Config::get('hooks.post', []), 'POST');
+        $this->process(Config::get('hooks.get', []), 'GET');
     }
 
     /**
      * Verify nonce for security
-     * @param $nonce_name string The name of the nonce field
-     * @param $action string The action name for the nonce
+     * @param string $nonce_name The name of the nonce field
+     * @param string $action The action name for the nonce
      * @return void
      */
     public function verify_nonce($nonce_name, $action)
@@ -38,30 +45,49 @@ class Request
         $nonce_value = isset($_POST[$nonce_name]) ? sanitize_text_field(wp_unslash($_POST[$nonce_name])) : '';
         
         if (empty($nonce_value) || !wp_verify_nonce($nonce_value, $action)) {
-            die(esc_html(__('Security check failed', 'antonella-framework')));
+            wp_die(esc_html__('Security check failed', 'antonella-framework'));
         }
     }
 
     /**
      * process function
-     * process the request input (POST and GET)
-     * @param [type] $datas the config array (post and get)
+     * Process the request input for the given HTTP method.
+     *
+     * POST mappings verify a `_wpnonce` field automatically, using the
+     * mapping key as nonce action (emit it with wp_nonce_field($key)).
+     * Opt out per mapping with ['callback' => ..., 'nonce' => false],
+     * e.g. for stateless webhooks. GET mappings never require a nonce.
+     *
+     * @param array  $datas  Config array of key => callback (or options array)
+     * @param string $method 'POST' or 'GET'
      * @return void
      */
-    public function process($datas)
+    public function process($datas, $method = 'POST')
     {
-        require_once(ABSPATH . 'wp-includes/pluggable.php');
-        
-        // Verify nonce for security when processing form data
-        foreach ($datas as $key => $data) {
-            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nonce verification handled by calling code or not required for GET requests
-            if (isset($_REQUEST[$key])) {
-                // Sanitize and unslash request data
-                // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nonce verification handled by calling code or not required for GET requests
-                $sanitized_value = sanitize_text_field(wp_unslash($_REQUEST[$key]));
-                call_user_func_array($data, [$sanitized_value]);
-            } else {
+        $source = $method === 'POST' ? $_POST : $_GET;
+
+        foreach ((array) $datas as $key => $data) {
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nonce verified below for POST; not required for GET
+            if (!isset($source[$key])) {
                 continue;
+            }
+
+            $callback = $data;
+            $verify_nonce = ($method === 'POST');
+            // Options-array syntax: ['callback' => ..., 'nonce' => bool]
+            if (!is_callable($data) && is_array($data)) {
+                $callback = $data['callback'] ?? null;
+                $verify_nonce = $data['nonce'] ?? ($method === 'POST');
+            }
+
+            if ($verify_nonce) {
+                $this->verify_nonce('_wpnonce', $key);
+            }
+
+            if (is_callable($callback)) {
+                // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nonce verified above for POST; not required for GET
+                $sanitized_value = sanitize_text_field(wp_unslash($source[$key]));
+                call_user_func_array($callback, [$sanitized_value]);
             }
         }
     }

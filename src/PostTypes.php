@@ -93,6 +93,9 @@ class PostTypes
       // translators: %s is the singular name of the post type
       $description = sprintf(esc_html__('Info about %s', 'antonella-framework'), $singular);
 
+      // 'gutemberg' kept as legacy alias for v1 configs
+      $gutenberg = $pt['gutenberg'] ?? $pt['gutemberg'] ?? true;
+
       $args = [
           'label' => $pt['args']['label'] ?? $plural,
           'labels' => $labels,
@@ -102,7 +105,7 @@ class PostTypes
           'publicly_queryable' => $pt['args']['publicly_queryable'] ?? true,
           'show_ui' => $pt['args']['show_ui'] ?? true,
           'delete_with_user' => $pt['args']['delete_with_user'] ?? null,
-          'show_in_rest' => $pt['args']['show_in_rest'] ?? ($pt['gutemberg'] == false ? false : true),
+          'show_in_rest' => $pt['args']['show_in_rest'] ?? (bool) $gutenberg,
           'rest_base' => $pt['args']['rest_base'] ?? $slug,
           'rest_controller_class' => $pt['args']['rest_controller_class'] ?? 'WP_REST_Posts_Controller',
           'has_archive' => $pt['args']['has_archive'] ?? $slug,
@@ -204,6 +207,16 @@ class PostTypes
             'hierarchical' => $tx['args']['rewrite']['hierarchical'] ?? $tx['rewrite']['hierarchical'] ?? false,
             'ep_mask' => $tx['args']['rewrite']['ep_mask'] ?? $tx['rewrite']['ep_mask'] ?? EP_NONE,
         ];
+        // 'gutemberg' kept as legacy alias for v1 configs
+        $gutenberg = $tx['gutenberg'] ?? $tx['gutemberg'] ?? true;
+
+        $capabilities = [
+            'manage_terms' => $tx['args']['capabilities']['manage_terms'] ?? $tx['capabilities']['manage_terms'] ?? 'manage_' . $slug,
+            'edit_terms' => $tx['args']['capabilities']['edit_terms'] ?? $tx['capabilities']['edit_terms'] ?? 'manage_' . $slug,
+            'delete_terms' => $tx['args']['capabilities']['delete_terms'] ?? $tx['capabilities']['delete_terms'] ?? 'manage_' . $slug,
+            'assign_terms' => $tx['args']['capabilities']['assign_terms'] ?? $tx['capabilities']['assign_terms'] ?? 'edit_' . $slug,
+        ];
+
         $args = [
             'hierarchical' => $tx['args']['hierarchical'] ?? true,
             'labels' => $labels,
@@ -212,7 +225,7 @@ class PostTypes
             'publicly_queryable' => $tx['args']['publicly_queryable'] ?? true,
             'show_admin_column' => $tx['args']['show_admin_column'] ?? true,
             'show_in_menu' => $tx['args']['show_in_menu'] ?? true,
-            'show_in_rest' => $tx['args']['show_in_rest'] ?? ($tx['gutemberg'] == false ? false : true),
+            'show_in_rest' => $tx['args']['show_in_rest'] ?? (bool) $gutenberg,
             'query_var' => $slug,
             'rest_base' => $tx['args']['rest_base'] ?? $plural,
             'rest_controller_class' => $tx['args']['rest_controller_class'] ?? 'WP_REST_Terms_Controller',
@@ -224,15 +237,8 @@ class PostTypes
             'capabilities' => $capabilities,
             'description' => $tx['args']['description'] ?? '',
         ];
-      
-        $capabilities = [
-            'manage_terms' => $tx['args']['capabilities']['manage_terms'] ?? $tx['capabilities']['manage_terms'] ?? 'manage_' . $slug,
-            'edit_terms' => $tx['args']['capabilities']['edit_terms'] ?? $tx['capabilities']['edit_terms'] ?? 'manage_' . $slug,
-            'delete_terms' => $tx['args']['capabilities']['delete_terms'] ?? $tx['capabilities']['delete_terms'] ?? 'manage_' . $slug,
-            'assign_terms' => $tx['args']['capabilities']['assign_terms'] ?? $tx['capabilities']['assign_terms'] ?? 'edit_' . $slug,
-        ];
 
-        register_taxonomy($plural, [$post_type], $args);
+        register_taxonomy($slug, [$post_type], $args);
     }
 
 }

@@ -13,10 +13,12 @@ namespace CH;
  * Domain Path: /languages
  * Requires at least: 5.0
  * Tested up to: 6.4
- * Requires PHP: 8.0
+ * Requires PHP: 8.1
  */
 
 defined('ABSPATH') or die(exit());
+
+define('ANTONELLA_PLUGIN_FILE', __FILE__);
 
 if (file_exists(__DIR__ . '/vendor/autoload.php')) {
     $loader = require __DIR__ . '/vendor/autoload.php';

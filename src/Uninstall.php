@@ -11,9 +11,8 @@ class Uninstall
     public static function index()
     {
 
-        $config = new Config();
         $uninstall = new Uninstall();
-        $uninstall->delete_options($config->plugin_options);
+        $uninstall->delete_options(Config::get('app.plugin_options', []));
     }
 
     public function delete_options($options)
