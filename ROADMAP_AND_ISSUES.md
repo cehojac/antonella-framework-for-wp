@@ -21,8 +21,8 @@ Este documento define los **Milestones e Issues públicos** para ambos repositor
 | FW | #1 | Runtime ligero + CLI require-dev + bugs heredados | 🟡 En progreso | `539ee51`, `7d34110`, `7afec8a` — 7/9 puntos del checklist; quedan 2 con justificación en la sección del issue |
 | FW | #2 | Carpeta `config/` modular + `ConfigRepository` | ✅ Completado | `4706e34` — 16 archivos spec + aliases + helper `config()`; smoke test 27/27 |
 | FW | #3 | Sintaxis `[Controller::class, 'method']` retrocompatible | ✅ Completado | `02cf1c2` — `CallbackResolver` + wiring en 7 consumidores; smoke test 36/36 |
-| FW | #4 | `src/Services/`, modelos ligeros, agent-pack | ⬜ Pendiente | `antonella-agent-pack` es repo externo: se alinea al cerrar la arquitectura v2 (los normatives deben documentar la API final) |
-| FW | #5 | Guía migración v1→v2 + `LegacyConfigAdapter` | 🟡 Parcial | `Config::legacy()` + aliases ya actúan como adapter (`539ee51`, `4706e34`); la guía se redacta al final del milestone para reflejar la API final |
+| FW | #4 | `src/Services/`, modelos ligeros, agent-pack | 🟡 Parcial | `031f025` — `src/Models/Model` ($wpdb) + `src/Services/` + `tests/`; el agent-pack es repo externo y debe reflejar la API final al cerrar el milestone |
+| FW | #5 | Guía migración v1→v2 + `LegacyConfigAdapter` | ✅ Completado | `UPGRADE_GUIDE_V1_TO_V2.md` + adapter (`Config::legacy()` + aliases) en `539ee51`/`4706e34` |
 
 > **Nota CLI:** los issues del Repositorio 1 (`antonella-framework/antonella`) se ejecutan en ese repositorio, no clonado en este workspace. En este repo solo vive el launcher (`antonella`, ~68 líneas) que consume `vendor/antonella-framework/antonella` como `require-dev`.
 
@@ -146,10 +146,10 @@ Leyenda: ⬜ pendiente · 🟡 en progreso/parcial · ✅ completado y verificad
 
 #### Issue #4: `feat(architecture): Estandarizar capa Services, Modelos ligeros por defecto y actualizar antonella-agent-pack`
 - **Descripción:** Incorporar `src/Services/` (y `src/Models/` según la estrategia ligera `$wpdb` por defecto + módulo Eloquent opcional) en el boilerplate v2 —sin `src/Middleware/`— y alinear `antonella-agent-pack` con la arquitectura real v2.
-- **Estado:** ⬜ Pendiente.
+- **Estado:** 🟡 Parcial — commit `031f025`. Template v2 ya incluye `src/Services/` (`Service` base + `ExampleService`), `src/Models/` (`Model` base ligero sobre `$wpdb`: `find`/`where`/`insert`/`update`/`delete` con tabla prefijada) y `tests/` (smoke standalone). Sin `src/Middleware/` ✅. **Pendiente:** `antonella-agent-pack` (repo externo — los normatives deben documentar la API v2 final, por eso se actualiza al cierre del milestone).
 - **Criterios de aceptación:**
-  - [ ] Incluir `src/Services/` y `tests/` en el template inicial (sin `src/Middleware/`)
-  - [ ] Actualizar `antonella-agent-pack`:
+  - [x] Incluir `src/Services/` y `tests/` en el template inicial (sin `src/Middleware/`) — ✅ `031f025`
+  - [ ] Actualizar `antonella-agent-pack` — ⏳ repo externo (no clonado); se alinea al cerrar la arquitectura v2:
     - `normative/architecture_standards.md`: cambiar `config/Config.php` por `config/*.php` y eliminar `src/Middleware/`
     - `normative/security_standards.md`: corregir nombres reales de `Security.php` (`verify_nonce` y `check_user_capability` en lugar de `verify_nonce_or_die` / `check_user_capability_or_die`)
     - `normative/database_standards.md`: documentar modelo base ligero `$wpdb` vs módulo Eloquent opcional
@@ -157,4 +157,4 @@ Leyenda: ⬜ pendiente · 🟡 en progreso/parcial · ✅ completado y verificad
 
 #### Issue #5: `feat(migration): Guía de actualización v1.9 -> v2.0 y LegacyConfigAdapter`
 - **Descripción:** Proveer la guía oficial `UPGRADE_GUIDE_V1_TO_V2.md` (tabla de impacto, ejemplos Antes/Después, manejo nativo de permisos en WP sin Middleware y pasos de verificación) junto con un `LegacyConfigAdapter` opcional (~1–2 KB en PHP puro) para compatibilidad progresiva con `src/Config.php` de la v1.
-- **Estado:** 🟡 Parcial — el fallback legacy ya está integrado en `Config::get()`/`Config::all()` (mapeo de propiedades públicas v1 → archivos `config/*.php`, commits `539ee51`/`f1e593d`), lo que cumple el rol de `LegacyConfigAdapter`. Pendiente: `UPGRADE_GUIDE_V1_TO_V2.md`.
+- **Estado:** ✅ Completado — `UPGRADE_GUIDE_V1_TO_V2.md` creado (tabla de impacto, ejemplos Antes/Después por área, permisos nativos WP sin Middleware, nonces POST, bloques `block.json`, verificación post-migración y rollback). El `LegacyConfigAdapter` está integrado en `Config::get()`/`Config::all()` (mapeo de propiedades públicas v1 → archivos `config/*.php`, commits `539ee51`/`f1e593d` + aliases `4706e34`).
