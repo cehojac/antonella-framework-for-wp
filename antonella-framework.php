@@ -18,7 +18,7 @@ namespace CH;
 
 defined('ABSPATH') or die(exit());
 
-define('ANTONELLA_PLUGIN_FILE', __FILE__);
+define(__NAMESPACE__ . '\\ANTONELLA_PLUGIN_FILE', __FILE__);
 
 if (file_exists(__DIR__ . '/vendor/autoload.php')) {
     $loader = require __DIR__ . '/vendor/autoload.php';

@@ -189,10 +189,45 @@ Lo que queda para la v2 completa son los **5 issues del repo CLI**
 borró el jefe y hay que re-subirlo a una rama nueva llamada `dev`):
 
 - Rama `dev` ya creada y pusheada a `origin` (este fork):
-  `origin/master` + cherry-pick del commit `96d710c`
+  `upstream/master` + cherry-pick del commit `f25911a`
   (`Fix admin menu icon resolution for WordPress 7.2`, 3 ficheros).
-- Queda: abrir el PR `dev` → destino que indique el jefe (upstream).
-- **NADA del trabajo v2 debe entrar en ese PR** — `dev` parte de `master`.
+- **PR #37 lanzada**: `realdaveblanch:dev` → `cehojac:1.9.x`
+  (upstream no tenía `dev`; la base correcta según el jefe era `1.9.x`).
+  El PR muestra 10 commits = 9 de historia de master pendiente en 1.9.x + el fix.
+- El fix del icono también está portado a `v2` (`f5e99b4`, con
+  `src/MenuIcon.php` integrado en `Admin`/`PostTypes` v2).
+- **NADA del trabajo v2 debe entrar en PRs de fixes** — `dev` parte de
+  `master`.
+
+## Hallazgos del E2E en WordPress real (producción)
+
+- ~~Fatal multi-plugin `ANTONELLA_PLUGIN_FILE`~~ → **FIXED** (sin commitear
+  aún): la constante era **global** — con 2+ plugins Antonella activos, el
+  primero en cargar (orden alfabético de `active_plugins`) la "ganaba" y los
+  `register_activation/deactivation/uninstall_hook` del segundo se
+  registraban sobre el archivo del primero. Síntomas observados:
+  warning `Constant already defined`, tablas no creadas al activar,
+  `Fatal: class "Antonella\GUITARS\Uninstall" not found` al borrar
+  (el callback de uninstall quedó almacenado bajo el basename del otro
+  plugin → autoloader equivocado). Fix: constante namespaced
+  `define(__NAMESPACE__ . '\\ANTONELLA_PLUGIN_FILE', __FILE__)` en
+  `antonella-framework.php` + `Config::plugin_file()` resuelve la
+  namespaced primero con fallback global. Test de regresión en
+  `RuntimeTest::test_plugin_file_prefers_namespaced_constant`.
+- ~~dbDelta `ALTER COLUMN id SET DEFAULT ''` en re-activación~~ → **FIXED**
+  (sin commitear aún): al reactivar sobre una tabla existente, dbDelta
+  generaba un ALTER inválido sobre la columna AUTO_INCREMENT (MySQL 8).
+  `Install::create_tables` ahora hace `SHOW TABLES LIKE` y omite dbDelta si
+  la tabla ya existe; la evolución de esquema sigue vía config `updates` →
+  `update_table_columns`/`add_column_if_not_exists`.
+- Runtime `src/` re-sincronizado a ambos proyectos E2E (guitars estaba
+  desactualizado: le faltaban `MenuIcon.php`, validación de identificadores
+  y el hardening). Zips reconstruidos 2026-12-16.
+- Comportamiento actual al desinstalar: solo se borran opciones de
+  `config/options.php`; **las tablas custom NO se eliminan** (retención de
+  datos segura — documentar/decidir si se añade opción de limpieza total).
+- Pendiente de verificación real: activación crea tablas (`dbDelta`),
+  desinstalación limpia por plugin, `doctor --plugin-check` en Docker.
 
 ## Hallazgos del E2E antonella-bookings (pendientes)
 
@@ -202,6 +237,11 @@ borró el jefe y hay que re-subirlo a una rama nueva llamada `dev`):
   resolviendo indefinidamente → hay que publicar el paquete o cambiar el
   comando a un `vcs` repo / mensaje de error claro con timeout.
   (CLI: `src/Commands/Add.php::AddModel`, `MakeModel::eloquentInstalled`.)
+- ~~`remove dd` fallaba~~ → **FIXED** (sesión E2E bookings): faltaba
+  `--dev` (add instala en require-dev) y `--no-interaction` en todos los
+  `exec('composer …')` del CLI; además los fallos ahora muestran las
+  últimas líneas del output de composer.
+  Roundtrip `add dd` → `remove dd` verificado OK.
 - **Faltan generadores**: `make:taxonomy` y `make:option` no existen —
   `config/taxonomies.php` y `config/options.php` se escriben a mano.
 - Zip de producción: `src/`+`vendor/` en el zip son correctos (el plugin +

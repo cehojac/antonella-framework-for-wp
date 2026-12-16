@@ -135,8 +135,12 @@ class Config
      */
     public static function plugin_file(): ?string
     {
+        $const = __NAMESPACE__ . '\\ANTONELLA_PLUGIN_FILE';
+        if (defined($const)) {
+            return constant($const);
+        }
         if (defined('ANTONELLA_PLUGIN_FILE')) {
-            return ANTONELLA_PLUGIN_FILE;
+            return constant('ANTONELLA_PLUGIN_FILE');
         }
         if (!function_exists('get_file_data')) {
             require_once ABSPATH . 'wp-includes/functions.php';

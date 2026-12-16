@@ -114,6 +114,15 @@ class Install
                 }
                 $table_name = self::$wpdb->prefix . $table_config['name'];
 
+                // Skip dbDelta when the table already exists: re-running it
+                // on an existing AUTO_INCREMENT table produces invalid ALTERs
+                // (e.g. `ALTER COLUMN id SET DEFAULT ''` under MySQL 8). Schema
+                // evolution belongs in config 'updates' → update_table_columns.
+                $existing = self::$wpdb->get_var(self::$wpdb->prepare('SHOW TABLES LIKE %s', $table_name));
+                if ($existing === $table_name) {
+                    continue;
+                }
+
                 // Build complete SQL with proper formatting for dbDelta
                 $sql = "CREATE TABLE `{$table_name}` (\n";
                 $sql .= $table_config['columns'] . "\n";

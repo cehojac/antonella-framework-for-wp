@@ -98,5 +98,19 @@ namespace {
             $this->expectException(\InvalidArgumentException::class);
             ModelProbe::probe();
         }
+
+        public function test_plugin_file_prefers_namespaced_constant(): void
+        {
+            // Multi-plugin coexistence: each Antonella plugin defines its own
+            // <Vendor>\<Slug>\ANTONELLA_PLUGIN_FILE; a same-named global from
+            // another plugin must not leak into this one's lifecycle hooks.
+            if (!defined('CH\\ANTONELLA_PLUGIN_FILE')) {
+                define('CH\\ANTONELLA_PLUGIN_FILE', '/tmp/own-plugin.php');
+            }
+            if (!defined('ANTONELLA_PLUGIN_FILE')) {
+                define('ANTONELLA_PLUGIN_FILE', '/tmp/other-plugin.php');
+            }
+            $this->assertSame('/tmp/own-plugin.php', Config::plugin_file());
+        }
     }
 }
