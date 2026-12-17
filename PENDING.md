@@ -1,0 +1,252 @@
+# Decisiones y trabajo pendiente — Antonella v2
+
+Documento de trabajo con los puntos que **no se pueden resolver desde este
+repo** (requieren decisión de upstream o viven en otros repositorios), con la
+justificación de por qué están pendientes y el borrador de issue listo para
+lanzar.
+
+## Dónde lanzar cada issue
+
+| # | Decisión pendiente | Repo destino | URL de issues |
+|---|---|---|---|
+| 1 | Extracción del runtime a `antonella-framework/core` | `cehojac/antonella-framework-for-wp` | https://github.com/cehojac/antonella-framework-for-wp/issues |
+| 2 | Documentación de convivencia multi-plugin | mismo repo (puede ser sección del #1) | https://github.com/cehojac/antonella-framework-for-wp/issues |
+| 3 | Actualizar `antonella-agent-pack` a la API v2 | `cehojac/antonella-agent-pack` | https://github.com/cehojac/antonella-agent-pack/issues |
+
+Referencia útil: existe `antonella-framework/wordpress-eloquent-models`
+(probable módulo Eloquent opcional del spec de modelos).
+
+---
+
+## Issue 1 — Extracción del runtime a `antonella-framework/core`
+
+**Por qué está pendiente:** mover `src/` a un paquete Composer en `vendor/`
+implica crear/publicar un repo nuevo bajo la org `antonella-framework` y
+redefine cómo `php antonella namespace` / `updateproject` reescriben `CH\`.
+Es una decisión de arquitectura que debe consensuarse con el autor
+(cehojac) antes de ejecutarse; hacerlo unilateralmente rompería el
+acoplamiento upstream ↔ fork.
+
+**Repo:** `cehojac/antonella-framework-for-wp`
+**Título:** `RFC: Extraer runtime a paquete Composer antonella-framework/core`
+
+```markdown
+## Contexto
+La v2 (rama `2.0.x` + trabajo en `realdaveblanch/antonella-framework-for-wp#v2`)
+ya tiene el runtime consolidado: `ConfigRepository`, `Hooks`, `Api`, `Install`,
+`Request`, `Security`, `PostTypes`, `Shortcodes`, `Widgets`, `Gutenberg`,
+`Language`, `Admin`, `CallbackResolver` (~60 KB, 0 dependencias externas,
+PHP >= 8.1).
+
+El roadmap contempla mover ese runtime a un paquete `antonella-framework/core`
+instalado vía `require` en `vendor/`, dejando el boilerplate como "capa de
+configuración + controllers del usuario".
+
+## Decisión a tomar
+1. ¿Se crea el repo `antonella-framework/core` con los archivos `src/` actuales?
+2. ¿Cómo afecta a `php antonella namespace` / `updateproject`? Hoy reescriben
+   `CH\` en `src/`; si el runtime vive en `vendor/` ya no se puede reescribir,
+   así que el namespace personalizado pasaría a aplicar solo a `config/` y a
+   las clases de usuario (Controllers/Services/Models). ¿Es aceptable?
+3. Alternativa más simple: mantener `src/` en el template y NO extraer paquete
+   (el runtime ya es 0-dependencias; la ganancia sería solo versionado).
+
+## Por qué es bloqueante
+De esta decisión depende la documentación de convivencia multi-plugin:
+si dos plugins hechos con Antonella comparten `vendor/`, el paquete `core`
+se instala una vez; si el runtime va embebido en cada plugin, hay que
+documentar el aislamiento por namespace.
+
+## Estado actual (fork realdaveblanch, rama v2)
+- `ConfigRepository` ya funciona como núcleo extraíble (0 deps, ~122 líneas)
+- `composer.json` ya separa `require` (solo `php >=8.1`) de `require-dev`
+- Smoke test standalone cubre el runtime sin WordPress
+```
+
+---
+
+## Issue 2 — Convivencia multi-plugin
+
+**Por qué está pendiente:** el contenido de esta documentación depende
+directamente del resultado del Issue 1 (si el runtime va embebido o en
+`vendor/` cambia completamente la estrategia de aislamiento). Documentarlo
+antes podría obligar a reescribirlo.
+
+**Repo:** `cehojac/antonella-framework-for-wp`
+**Recomendación:** sección/comentario dentro del Issue 1; issue propio solo
+si se prefiere trazabilidad separada.
+
+```markdown
+## Contexto
+Dos plugins generados con Antonella en el mismo WordPress pueden compartir
+namespace `CH\` y funciones globales (`config()`, helpers). Hay que documentar
+la estrategia oficial.
+
+## Decisión a tomar
+- Opción A: exigir que `php antonella namespace` dé un namespace único por
+  plugin (ej. `MyPlugin\`) — ya funciona así hoy, solo falta documentarlo.
+- Opción B: si se extrae `antonella-framework/core`, el runtime es compartido
+  vía Composer y la convivencia es trivial — la doc se reduce a "usa
+  namespaces únicos en Controllers".
+- Verificar que helpers globales (`config()`, blade) usen guards
+  `function_exists` para no redeclararse entre plugins.
+```
+
+---
+
+## Issue 3 — Actualizar `antonella-agent-pack` a la API v2
+
+**Por qué está pendiente:** es un repo externo (no clonado en este workspace)
+y sus normatives deben documentar la **API final** de v2 — actualizarlo antes
+de cerrar la decisión del Issue 1 arriesga a documentar una arquitectura que
+cambie (runtime en `src/` vs en `vendor/`).
+
+**Repo:** `cehojac/antonella-agent-pack`
+**Título:** `feat: Alinear normatives y skills con la arquitectura v2`
+
+```markdown
+## Contexto
+El agent-pack documenta la arquitectura v1 (`config/Config.php` monolítico,
+`src/Middleware/`, comando `makeup`). La v2 ya tiene la API casi cerrada
+(rama `v2` en realdaveblanch/antonella-framework-for-wp).
+
+## Cambios necesarios
+- `normative/architecture_standards.md`: `config/Config.php` → `config/*.php`
+  (16 archivos) + `Config::get()` + aliases; eliminar `src/Middleware/`;
+  añadir `src/Services/` y `src/Models/` (modelo `$wpdb` ligero por defecto,
+  Eloquent opcional vía `antonella-framework/wordpress-eloquent-models`)
+- `normative/security_standards.md`: nombres reales de `Security.php`
+  (`verify_nonce`, `check_user_capability`); documentar nonce automático en
+  POST de `Request` y `permission_callback` obligatorio en REST
+- `normative/database_standards.md`: `config/database.php` (`tables`/`updates`)
+  + estrategia Model `$wpdb` vs Eloquent opcional
+- `normative/deployment.md` + `skills/04-audit-and-release/`:
+  `makeup` → `build` + `.antonellaignore` + `audit` (`wp plugin check`)
+- Callbacks: documentar sintaxis `[Class::class, 'method']` +
+  `CallbackResolver` (retrocompat v1)
+
+## Prerequisito
+Esperar a que se resuelva el issue de extracción `core` para no documentar
+dos veces si el runtime se mueve a `vendor/`.
+```
+
+---
+
+## Issue 4 — Guards `ABSPATH` en el runtime (hallazgo del test E2E 2024-12-15)
+
+**Repo destino:** `cehojac/antonella-framework-for-wp`
+**Título sugerido:** `feat(security): ABSPATH guards en archivos del runtime`
+
+```markdown
+## Contexto
+`antonella doctor` sobre un proyecto real reporta ~34 errores
+`ABSPATH_GUARD`: ningún archivo `src/**/*.php` del runtime tiene
+`defined('ABSPATH')` — plugin-check y la convención WP esperan el guard
+en cada PHP file del plugin.
+
+## Por qué no es un parche trivial
+- `src/helpers.php` se carga vía composer `files` autoload → se incluye en
+  cualquier proceso PHP que toque `vendor/autoload.php` — incluido
+  `php antonella` (CLI, sin WordPress → ABSPATH indefinido → `exit`
+  mataría la consola).
+- `src/Helpers/*.php` se incluyen desde `helpers.php` → mismo problema.
+- `src/Commands/*` del usuario los carga la CLI con `include_once` → idem.
+- `src/Config.php` lo lee el CLI en proyectos v1 (`newConfig()`) → idem.
+
+## Opciones
+- A) Guard en clases lazy-loaded (Controllers/Models/Services/Widgets/
+  core `Api/Install/Request/…`), excluyendo `helpers.php`, `Helpers/`,
+  `Commands/`, `Config.php` — la CLI nunca las toca en runtime plugin.
+- B) Guard condicional con la CLI definiendo `ANTONELLA_CLI` — cubre todo
+  pero añade contrato entre repos.
+- C) Documentar "no guard" como decisión consciente — archivos de clase
+  sin side-effects no ejecutan nada si se piden directo.
+
+Recomendación: A. Verificación: `php tests/smoke.php` (define ABSPATH) +
+`php antonella list` en proyecto (no debe morir).
+```
+
+---
+
+## Estado de bloqueo respecto a la v2
+
+El boilerplate (este repo) está **funcionalmente completo** para v2 salvo
+estos puntos — ninguno bloquea empezar el trabajo del CLI:
+
+- La extracción a `core` es **empaquetado/versionado, no funcional**: el CLI
+  ya funciona hoy como `require-dev` con el runtime embebido en `src/`.
+- La doc multi-plugin es **solo documentación**.
+- El agent-pack es **tooling de IA externo** al producto.
+
+Lo que queda para la v2 completa son los **5 issues del repo CLI**
+(`antonella-framework/antonella`), que se ejecutan en ese repositorio.
+
+---
+
+## Tarea pendiente inmediata (16 dic)
+
+**Lanzar SOLO el fix del icono de admin a la rama `dev`** (el PR anterior lo
+borró el jefe y hay que re-subirlo a una rama nueva llamada `dev`):
+
+- Rama `dev` ya creada y pusheada a `origin` (este fork):
+  `upstream/master` + cherry-pick del commit `f25911a`
+  (`Fix admin menu icon resolution for WordPress 7.2`, 3 ficheros).
+- **PR #37 lanzada**: `realdaveblanch:dev` → `cehojac:1.9.x`
+  (upstream no tenía `dev`; la base correcta según el jefe era `1.9.x`).
+  El PR muestra 10 commits = 9 de historia de master pendiente en 1.9.x + el fix.
+- El fix del icono también está portado a `v2` (`f5e99b4`, con
+  `src/MenuIcon.php` integrado en `Admin`/`PostTypes` v2).
+- **NADA del trabajo v2 debe entrar en PRs de fixes** — `dev` parte de
+  `master`.
+
+## Hallazgos del E2E en WordPress real (producción)
+
+- ~~Fatal multi-plugin `ANTONELLA_PLUGIN_FILE`~~ → **FIXED** (sin commitear
+  aún): la constante era **global** — con 2+ plugins Antonella activos, el
+  primero en cargar (orden alfabético de `active_plugins`) la "ganaba" y los
+  `register_activation/deactivation/uninstall_hook` del segundo se
+  registraban sobre el archivo del primero. Síntomas observados:
+  warning `Constant already defined`, tablas no creadas al activar,
+  `Fatal: class "Antonella\GUITARS\Uninstall" not found` al borrar
+  (el callback de uninstall quedó almacenado bajo el basename del otro
+  plugin → autoloader equivocado). Fix: constante namespaced
+  `define(__NAMESPACE__ . '\\ANTONELLA_PLUGIN_FILE', __FILE__)` en
+  `antonella-framework.php` + `Config::plugin_file()` resuelve la
+  namespaced primero con fallback global. Test de regresión en
+  `RuntimeTest::test_plugin_file_prefers_namespaced_constant`.
+- ~~dbDelta `ALTER COLUMN id SET DEFAULT ''` en re-activación~~ → **FIXED**
+  (sin commitear aún): al reactivar sobre una tabla existente, dbDelta
+  generaba un ALTER inválido sobre la columna AUTO_INCREMENT (MySQL 8).
+  `Install::create_tables` ahora hace `SHOW TABLES LIKE` y omite dbDelta si
+  la tabla ya existe; la evolución de esquema sigue vía config `updates` →
+  `update_table_columns`/`add_column_if_not_exists`.
+- Runtime `src/` re-sincronizado a ambos proyectos E2E (guitars estaba
+  desactualizado: le faltaban `MenuIcon.php`, validación de identificadores
+  y el hardening). Zips reconstruidos 2026-12-16.
+- Comportamiento actual al desinstalar: solo se borran opciones de
+  `config/options.php`; **las tablas custom NO se eliminan** (retención de
+  datos segura — documentar/decidir si se añade opción de limpieza total).
+- Pendiente de verificación real: activación crea tablas (`dbDelta`),
+  desinstalación limpia por plugin, `doctor --plugin-check` en Docker.
+
+## Hallazgos del E2E antonella-bookings (pendientes)
+
+- **`add model` / `make:model --eloquent` rotos**: el paquete
+  `antonella-framework/wordpress-eloquent-models` NO está publicado en
+  Packagist (el repo existe en GitHub). `composer require` se queda
+  resolviendo indefinidamente → hay que publicar el paquete o cambiar el
+  comando a un `vcs` repo / mensaje de error claro con timeout.
+  (CLI: `src/Commands/Add.php::AddModel`, `MakeModel::eloquentInstalled`.)
+- ~~`remove dd` fallaba~~ → **FIXED** (sesión E2E bookings): faltaba
+  `--dev` (add instala en require-dev) y `--no-interaction` en todos los
+  `exec('composer …')` del CLI; además los fallos ahora muestran las
+  últimas líneas del output de composer.
+  Roundtrip `add dd` → `remove dd` verificado OK.
+- **Faltan generadores**: `make:taxonomy` y `make:option` no existen —
+  `config/taxonomies.php` y `config/options.php` se escriben a mano.
+- Zip de producción: `src/`+`vendor/` en el zip son correctos (el plugin +
+  autoloader `--no-dev`); lo excluido es tooling dev — verificado 0 fugas.
+- Multi-plugin: Antonella = un boilerplate por plugin (no hay modo "una
+  instalación, N plugins"); la convivencia es en el mismo WordPress con
+  namespaces únicos — `antonella-guitars` + `antonella-bookings` coexisten
+  bien tras el fix del rewriter a `tests/`.

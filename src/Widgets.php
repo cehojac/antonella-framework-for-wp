@@ -13,10 +13,13 @@ class Widgets
     public static function index()
     {
         $filter = Config::get('widgets', []);
-        // add_shortcode('example', array('Shortcodes','example_function'));
         if (is_array($filter) && count($filter) > 0) {
             foreach ($filter as $data) {
-                \register_widget($data);
+                // Accept 'Vendor\\WidgetClass' or [WidgetClass::class]
+                $class = is_array($data) ? ($data[0] ?? null) : $data;
+                if (is_string($class) && class_exists($class)) {
+                    \register_widget($class);
+                }
             }
         }
     }

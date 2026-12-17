@@ -12,8 +12,30 @@ class Config
     protected static ?ConfigRepository $repository = null;
 
     /**
+     * Key aliases for backwards compatibility.
+     * Maps pre-split v1/early-v2 keys (or renamed files) to their new
+     * dot-notation location inside config/*.php.
+     *
+     * @var array<string, string>
+     */
+    protected static array $aliases = [
+        'hooks.post' => 'post',
+        'hooks.get' => 'get',
+        'hooks.add_action' => 'actions',
+        'hooks.add_filter' => 'filters',
+        'gutenberg' => 'blocks',
+        'gutenberg.blocks' => 'blocks',
+        'post_types' => 'cpt',
+        'admin.menu' => 'menu',
+        'app.plugin_options' => 'options',
+        'app.database_tables' => 'database.tables',
+        'app.table_updates' => 'database.updates',
+    ];
+
+    /**
      * Get a configuration value using dot-notation, e.g. 'app.language_name'.
-     * Falls back to legacy properties when a config file or key is missing.
+     * Falls back to key aliases, then to legacy properties when a config
+     * file or key is missing.
      *
      * @param string $key
      * @param mixed $default
@@ -23,6 +45,9 @@ class Config
     {
         $repo = self::repo();
         $value = $repo->get($key, '__MISS__');
+        if ($value === '__MISS__' && isset(self::$aliases[$key])) {
+            $value = $repo->get(self::$aliases[$key], '__MISS__');
+        }
         if ($value !== '__MISS__') {
             return $value;
         }
@@ -61,6 +86,9 @@ class Config
     public static function all(string $file): array
     {
         $repoData = self::repo()->all($file);
+        if (empty($repoData) && isset(self::$aliases[$file])) {
+            $repoData = self::repo()->all(self::$aliases[$file]);
+        }
         if (!empty($repoData)) {
             return $repoData;
         }
@@ -95,6 +123,54 @@ class Config
                 }
                 return $default;
         }
+    }
+
+    /**
+     * Absolute path to the plugin's main file.
+     * Uses ANTONELLA_PLUGIN_FILE when defined; otherwise scans the plugin
+     * root for the file carrying the "Plugin Name" header, so lifecycle
+     * hooks keep working after the plugin is renamed.
+     *
+     * @return string|null
+     */
+    public static function plugin_file(): ?string
+    {
+        $const = __NAMESPACE__ . '\\ANTONELLA_PLUGIN_FILE';
+        if (defined($const)) {
+            return constant($const);
+        }
+        if (defined('ANTONELLA_PLUGIN_FILE')) {
+            return constant('ANTONELLA_PLUGIN_FILE');
+        }
+        if (!function_exists('get_file_data')) {
+            require_once ABSPATH . 'wp-includes/functions.php';
+        }
+        $plugin_dir = dirname(__DIR__);
+        foreach (glob($plugin_dir . '/*.php') ?: [] as $file) {
+            $data = get_file_data($file, ['Name' => 'Plugin Name']);
+            if (!empty($data['Name'])) {
+                return $file;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Version declared in the main plugin file header.
+     *
+     * @return string|null
+     */
+    public static function plugin_version(): ?string
+    {
+        $file = self::plugin_file();
+        if (!$file) {
+            return null;
+        }
+        if (!function_exists('get_plugin_data')) {
+            require_once ABSPATH . 'wp-admin/includes/plugin.php';
+        }
+        $data = get_plugin_data($file, false, false);
+        return $data['Version'] ?? null;
     }
 
     // ---- Internal helpers -------------------------------------------------
@@ -154,6 +230,14 @@ class Config
                     'add_filter' => $legacy->add_filter,
                     'add_action' => $legacy->add_action,
                 ];
+            case 'post':
+                return $legacy->post;
+            case 'get':
+                return $legacy->get;
+            case 'actions':
+                return $legacy->add_action;
+            case 'filters':
+                return $legacy->add_filter;
             case 'admin':
                 return [
                     'dashboard' => $legacy->dashboard,
@@ -173,7 +257,14 @@ class Config
                     'blocks' => $legacy->gutenberg_blocks,
                 ];
             case 'post_types':
+            case 'cpt':
                 return $legacy->post_types;
+            case 'blocks':
+                return $legacy->gutenberg_blocks;
+            case 'menu':
+                return $legacy->plugin_menu;
+            case 'options':
+                return $legacy->plugin_options;
             case 'taxonomies':
                 return $legacy->taxonomies;
             case 'widgets':

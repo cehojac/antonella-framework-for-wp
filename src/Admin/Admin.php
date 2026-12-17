@@ -3,18 +3,20 @@
 namespace CH\Admin;
 
 use CH\Config;
+use CH\MenuIcon;
 use CH\Security;
+use CH\CallbackResolver;
 
 class Admin
 {
-    var $plugin_prefix;
-    var $plugin_menu;
+    public $plugin_prefix;
+    public $plugin_menu;
 
     public function __construct()
     {
         // Load from new config repository (with legacy fallback)
         $this->plugin_prefix = Config::get('app.plugin_prefix', 'antonella');
-        $this->plugin_menu   = Config::get('admin.menu', []);
+        $this->plugin_menu   = Config::get('menu', []);
     }
     /*
      * Admin Menu Page
@@ -34,18 +36,27 @@ class Admin
     public function menu_generator($params)
     {
         foreach ($params as $param) {
-            if ($param['path'][0] == 'page') {
-                $icon = $param['icon'] ? $param['icon'] : 'antonella-icon.png';
-                add_menu_page($param['name'], $param['name'], 'manage_options', $param['slug'], $param['function'], plugins_url('../../assets/img/' . $icon, __FILE__));
+            $callback = CallbackResolver::resolve($param['function'] ?? null);
+            if ($callback === null) {
+                continue;
+            }
+            $capability = $param['capability'] ?? 'manage_options';
+            if (is_array($param['path'] ?? null) && $param['path'][0] == 'page') {
+                $icon = MenuIcon::resolve($param['icon'] ?? '');
+                add_menu_page($param['name'], $param['name'], $capability, $param['slug'], $callback, $icon);
                 if (isset($param['subpages'])) {
                     foreach ($param['subpages'] as $subpage) {
+                        $sub_callback = CallbackResolver::resolve($subpage['function'] ?? null);
+                        if ($sub_callback === null) {
+                            continue;
+                        }
                         add_submenu_page(
                             $param['slug'],
                             $subpage['name'],
                             $subpage['name'],
                             'manage_options',
                             $subpage['slug'],
-                            $subpage['function']
+                            $sub_callback
                         );
                     }
                 }
@@ -56,10 +67,10 @@ class Admin
                     $param['name'],
                     'manage_options',
                     $param['slug'],
-                    $param['function']
+                    $callback
                 );
             } elseif ($param['path'][0] == 'option') {
-                add_options_page($param['name'], $param['name'], 'manage_options', $param['slug'], $param['function']);
+                add_options_page($param['name'], $param['name'], 'manage_options', $param['slug'], $callback);
             }
         }
     }

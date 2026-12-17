@@ -16,7 +16,10 @@ class Shortcodes
         // add_shortcode('example', array('Shortcodes','example_function'));
         if ($filter) {
             foreach ($filter as $data) {
-                call_user_func_array('add_shortcode', [$data[0],$data[1]]);
+                $callback = CallbackResolver::resolve($data[1] ?? null);
+                if (isset($data[0]) && $callback !== null) {
+                    \add_shortcode($data[0], $callback);
+                }
             }
         }
     }

@@ -17,8 +17,8 @@ class Hooks
     {
         $this->registrer();
         // Load filters and actions from new config repository (with legacy fallback)
-        $filters = Config::get('hooks.add_filter', []);
-        $actions = Config::get('hooks.add_action', []);
+        $filters = Config::get('filters', []);
+        $actions = Config::get('actions', []);
         $this->filter($filters);
         $this->action($actions);
     }
@@ -29,7 +29,10 @@ class Hooks
      */
     public function registrer()
     {
-        $plugin_file = dirname(__DIR__) . '/antonella-framework.php';
+        $plugin_file = Config::plugin_file();
+        if (!$plugin_file) {
+            return;
+        }
         register_activation_hook($plugin_file, array(__NAMESPACE__ . '\Install', 'index'));
         register_deactivation_hook($plugin_file, array(__NAMESPACE__ . '\Desactivate', 'index'));
         register_uninstall_hook($plugin_file, __NAMESPACE__ . '\Uninstall::index');
@@ -41,18 +44,20 @@ class Hooks
      */
     public function filter($filter)
     {
-        if (isset($filter)) {
-            foreach ($filter as $data) {
-                call_user_func_array(
-                    'add_filter',
-                    [
-                        isset($data[0]) ? $data[0] : null,
-                        isset($data[1]) ? $data[1] : null,
-                        isset($data[2]) ? $data[2] : null,
-                        isset($data[3]) ? $data[3] : null,
-                    ]
-                );
+        foreach ((array) $filter as $data) {
+            if (!isset($data[0], $data[1])) {
+                continue;
             }
+            $callback = CallbackResolver::resolve($data[1]);
+            if ($callback === null) {
+                continue;
+            }
+            \add_filter(
+                $data[0],
+                $callback,
+                isset($data[2]) ? (int) $data[2] : 10,
+                isset($data[3]) ? (int) $data[3] : 1
+            );
         }
     }
     /**
@@ -92,7 +97,8 @@ class Hooks
         \add_action('init', array(__NAMESPACE__ . '\PostTypes', 'index'), 1);
         \add_action('widgets_init', array(__NAMESPACE__ . '\Widgets', 'index'), 1);
 
-        // Gutenberg blocks
+        // Gutenberg blocks (block.json registration on init, legacy assets on editor enqueue)
+        \add_action('init', array(__NAMESPACE__ . '\Gutenberg', 'index'), 1);
         \add_action('enqueue_block_editor_assets', array(__NAMESPACE__ . '\Gutenberg', 'blocks'), 1, 10);
     }
 
@@ -102,20 +108,20 @@ class Hooks
      */
     private function register_dynamic_actions($action)
     {
-        if ($action) {
-            foreach ($action as $data) {
-                if (isset($data)) {
-                    call_user_func_array(
-                        'add_action',
-                        [
-                            isset($data[0]) ? $data[0] : null,
-                            isset($data[1]) ? $data[1] : null,
-                            isset($data[2]) ? $data[2] : null,
-                            isset($data[3]) ? $data[3] : null,
-                        ]
-                    );
-                }
+        foreach ((array) $action as $data) {
+            if (!isset($data[0], $data[1])) {
+                continue;
             }
+            $callback = CallbackResolver::resolve($data[1]);
+            if ($callback === null) {
+                continue;
+            }
+            \add_action(
+                $data[0],
+                $callback,
+                isset($data[2]) ? (int) $data[2] : 10,
+                isset($data[3]) ? (int) $data[3] : 1
+            );
         }
     }
 }

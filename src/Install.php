@@ -14,7 +14,7 @@ use CH\Config;
  * - Error handling and logging
  * 
  * @package Antonella Framework
- * @version 1.9.0
+ * @version 2.0.0
  * @since 1.0.0
  */
 class Install
@@ -62,19 +62,19 @@ class Install
     
             
             // Create/update database tables
-            $database_tables = Config::get('app.database_tables', []);
+            $database_tables = Config::get('database.tables', []);
             if (!empty($database_tables)) {
                 $install->create_tables($database_tables);
             }
             
             // Add new columns to existing tables
-            $table_updates = Config::get('app.table_updates', []);
+            $table_updates = Config::get('database.updates', []);
             if (!empty($table_updates)) {
                 $install->update_table_columns($table_updates);
             }
             
             // Setup plugin options
-            $plugin_options = Config::get('app.plugin_options', []);
+            $plugin_options = Config::get('options', []);
             if (!empty($plugin_options)) {
                 $install->setup_plugin_options($plugin_options);
             }
@@ -82,7 +82,7 @@ class Install
             // Update plugin version
             $install->update_plugin_version();
             
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             self::$errors[] = 'Installation failed: ' . $e->getMessage();
     
             
@@ -106,10 +106,25 @@ class Install
         
         foreach ($tables as $table_config) {
             try {
+                // Table names are developer-authored config, but validate the
+                // identifier anyway — a bad name must fail loudly, not produce
+                // malformed SQL.
+                if (!preg_match('/^[A-Za-z_]\w*$/', (string) ($table_config['name'] ?? ''))) {
+                    throw new \Exception("Invalid table name in config/database.php: " . var_export($table_config['name'] ?? null, true));
+                }
                 $table_name = self::$wpdb->prefix . $table_config['name'];
-                
+
+                // Skip dbDelta when the table already exists: re-running it
+                // on an existing AUTO_INCREMENT table produces invalid ALTERs
+                // (e.g. `ALTER COLUMN id SET DEFAULT ''` under MySQL 8). Schema
+                // evolution belongs in config 'updates' → update_table_columns.
+                $existing = self::$wpdb->get_var(self::$wpdb->prepare('SHOW TABLES LIKE %s', $table_name));
+                if ($existing === $table_name) {
+                    continue;
+                }
+
                 // Build complete SQL with proper formatting for dbDelta
-                $sql = "CREATE TABLE {$table_name} (\n";
+                $sql = "CREATE TABLE `{$table_name}` (\n";
                 $sql .= $table_config['columns'] . "\n";
                 $sql .= ") " . self::$charset_collate . ";";
                 
@@ -121,7 +136,7 @@ class Install
                     throw new \Exception(esc_html("Failed to create table: {$table_name}"));
                 }
                 
-            } catch (Exception $e) {
+            } catch (\Exception $e) {
                 self::$errors[] = "Table creation error: " . $e->getMessage();
                 $success = false;
             }
@@ -154,7 +169,7 @@ class Install
             foreach ($columns as $column) {
                 try {
                     $this->add_column_if_not_exists($full_table_name, $column);
-                } catch (Exception $e) {
+                } catch (\Exception $e) {
                     self::$errors[] = "Column addition error: " . $e->getMessage();
                     $success = false;
                 }
@@ -189,13 +204,22 @@ class Install
             return false; // Column already exists
         }
         
-        // Add the column with manual escaping for identifiers
-        $safe_table_name = esc_sql($table_name);
-        $safe_column_name = esc_sql($column['name']);
-        $safe_definition = esc_sql($column['definition']);
-        
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- Direct query needed for table structure modification, identifiers escaped manually for DDL operation
-        $result = self::$wpdb->query("ALTER TABLE `" . $safe_table_name . "` ADD COLUMN `" . $safe_column_name . "` " . $safe_definition);
+        // Column name is an identifier — %i prepares it correctly (esc_sql
+        // only escapes string literals and would be wrong here). The column
+        // 'definition' is developer-authored DDL by design (it IS the schema
+        // fragment), so it cannot be escaped — only the identifier can.
+        if (!preg_match('/^[A-Za-z_]\w*$/', (string) ($column['name'] ?? ''))) {
+            throw new \Exception("Invalid column name in config/database.php: " . var_export($column['name'] ?? null, true));
+        }
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery.NoCaching -- Direct query needed for table structure modification
+        $result = self::$wpdb->query(
+            self::$wpdb->prepare(
+                'ALTER TABLE %i ADD COLUMN %i ' . $column['definition'],
+                $table_name,
+                $column['name']
+            )
+        );
         
         if ($result === false) {
             throw new \Exception(esc_html("Failed to add column '{$column['name']}' to table '{$table_name}'"));
@@ -251,9 +275,9 @@ class Install
     private function update_plugin_version()
     {
         $current_version = get_option('antonella_framework_version', '0.0.0');
-        $new_version = '1.9.0'; // Should match plugin header
+        $new_version = Config::plugin_version();
         
-        if (version_compare($current_version, $new_version, '<')) {
+        if ($new_version && version_compare($current_version, $new_version, '<')) {
             update_option('antonella_framework_version', $new_version);
 
         }
