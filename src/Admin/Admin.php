@@ -3,6 +3,7 @@
 namespace CH\Admin;
 
 use CH\Config;
+use CH\MenuIcon;
 use CH\Security;
 
 class Admin
@@ -35,8 +36,8 @@ class Admin
     {
         foreach ($params as $param) {
             if ($param['path'][0] == 'page') {
-                $icon = $param['icon'] ? $param['icon'] : 'antonella-icon.png';
-                add_menu_page($param['name'], $param['name'], 'manage_options', $param['slug'], $param['function'], plugins_url('../../assets/img/' . $icon, __FILE__));
+                $icon = MenuIcon::resolve($param['icon'] ?? '');
+                add_menu_page($param['name'], $param['name'], 'manage_options', $param['slug'], $param['function'], $icon);
                 if (isset($param['subpages'])) {
                     foreach ($param['subpages'] as $subpage) {
                         add_submenu_page(
