@@ -9,7 +9,7 @@ lanzar.
 
 | # | Decisión pendiente | Repo destino | URL de issues |
 |---|---|---|---|
-| 1 | Extracción del runtime a `antonella-framework/core` | `cehojac/antonella-framework-for-wp` | https://github.com/cehojac/antonella-framework-for-wp/issues |
+| 1 | ~~Extracción del runtime a `antonella-framework/core`~~ **DECIDIDA: no extraer (ver abajo)** | — | — |
 | 2 | Documentación de convivencia multi-plugin | mismo repo (puede ser sección del #1) | https://github.com/cehojac/antonella-framework-for-wp/issues |
 | 3 | Actualizar `antonella-agent-pack` a la API v2 | `cehojac/antonella-agent-pack` | https://github.com/cehojac/antonella-agent-pack/issues |
 
@@ -18,50 +18,40 @@ Referencia útil: existe `antonella-framework/wordpress-eloquent-models`
 
 ---
 
-## Issue 1 — Extracción del runtime a `antonella-framework/core`
+## Issue 1 — Extracción del runtime a `antonella-framework/core` — **DECIDIDA (21 dic 2026): NO extraer**
 
-**Por qué está pendiente:** mover `src/` a un paquete Composer en `vendor/`
-implica crear/publicar un repo nuevo bajo la org `antonella-framework` y
-redefine cómo `php antonella namespace` / `updateproject` reescriben `CH\`.
-Es una decisión de arquitectura que debe consensuarse con el autor
-(cehojac) antes de ejecutarse; hacerlo unilateralmente rompería el
-acoplamiento upstream ↔ fork.
+**Decisión:** el runtime se mantiene **embebido en `src/`** del boilerplate,
+con aislamiento por namespace único por plugin (`php antonella namespace`).
+No se crea el paquete `antonella-framework/core` para la v2.0. La decisión es
+revisitable en el futuro solo si el número de plugins mantenidos hace
+ingobernable la sincronización manual de fixes.
 
-**Repo:** `cehojac/antonella-framework-for-wp`
-**Título:** `RFC: Extraer runtime a paquete Composer antonella-framework/core`
+**Justificación (coste/beneficio):**
 
-```markdown
-## Contexto
-La v2 (rama `2.0.x` + trabajo en `realdaveblanch/antonella-framework-for-wp#v2`)
-ya tiene el runtime consolidado: `ConfigRepository`, `Hooks`, `Api`, `Install`,
-`Request`, `Security`, `PostTypes`, `Shortcodes`, `Widgets`, `Gutenberg`,
-`Language`, `Admin`, `CallbackResolver` (~60 KB, 0 dependencias externas,
-PHP >= 8.1).
+| | Runtime embebido (modelo actual) | Runtime extraído a `vendor/` |
+| :--- | :--- | :--- |
+| Aislamiento multi-plugin | Natural: `php antonella namespace` reescribe `CH\` → cada plugin lleva su copia aislada (`MYPLUGIN\Hooks`, …) | Roto: PHP solo puede declarar `CH\Hooks` una vez por request — con 2+ plugins activos gana el primero y hay version-skew o fatal (es exactamente el issue #32, conflicto de autoloaders en producción) |
+| Coste de duplicación | ~60 KB por plugin, PHP puro 0 dependencias — despreciable | — |
+| Actualización de fixes del runtime | Manual / re-sync | `composer update` — **único beneficio real de la extracción** |
+| Piezas nuevas a mantener | Ninguna | Repo nuevo en la org + publicación Packagist + semver + guía de migración de plugins existentes |
+| Flujo `namespace`/`updateproject` | Sin cambios | Roto: no se puede reescribir código en `vendor/`; habría que rediseñar el contrato de namespaces |
 
-El roadmap contempla mover ese runtime a un paquete `antonella-framework/core`
-instalado vía `require` en `vendor/`, dejando el boilerplate como "capa de
-configuración + controllers del usuario".
+**El beneficio único de la extracción (versionado de fixes) se cubre sin
+extraer:** se evaluará en el repo CLI un comando de sincronización del runtime
+(estilo `antonella update:runtime`) que copie los archivos canónicos de `src/`
+a un plugin existente reescribiendo el namespace mediante el rewriter AST ya
+existente (`NamespaceRewriter`). Esto aporta la mayor parte del valor sin
+abrir el problema multi-plugin ni añadir repos que mantener.
 
-## Decisión a tomar
-1. ¿Se crea el repo `antonella-framework/core` con los archivos `src/` actuales?
-2. ¿Cómo afecta a `php antonella namespace` / `updateproject`? Hoy reescriben
-   `CH\` en `src/`; si el runtime vive en `vendor/` ya no se puede reescribir,
-   así que el namespace personalizado pasaría a aplicar solo a `config/` y a
-   las clases de usuario (Controllers/Services/Models). ¿Es aceptable?
-3. Alternativa más simple: mantener `src/` en el template y NO extraer paquete
-   (el runtime ya es 0-dependencias; la ganancia sería solo versionado).
+**Consecuencias inmediatas:**
 
-## Por qué es bloqueante
-De esta decisión depende la documentación de convivencia multi-plugin:
-si dos plugins hechos con Antonella comparten `vendor/`, el paquete `core`
-se instala una vez; si el runtime va embebido en cada plugin, hay que
-documentar el aislamiento por namespace.
-
-## Estado actual (fork realdaveblanch, rama v2)
-- `ConfigRepository` ya funciona como núcleo extraíble (0 deps, ~122 líneas)
-- `composer.json` ya separa `require` (solo `php >=8.1`) de `require-dev`
-- Smoke test standalone cubre el runtime sin WordPress
-```
+- **Issue 2 (convivencia multi-plugin) desbloqueado:** la estrategia oficial
+  queda reducida a "namespace único por plugin" (ya funciona así hoy) +
+  verificar guards `function_exists` en helpers globales. Es documentación
+  corta, sin dependencias de arquitectura.
+- **Issue 3 (agent-pack) desbloqueado:** la API v2 es final — el runtime no se
+  mueve a `vendor/`, así que las normatives pueden documentarse ya sin riesgo
+  de reescribirlas.
 
 ---
 
