@@ -24,7 +24,9 @@ class Uninstall
     public function delete_options($options)
     {
         foreach ($options as $key => $option) {
-            if (get_option($key) != false) {
+            // Strict comparison: loose `!= false` skips deletion of options
+            // whose stored value is '0' or '' — both loosely equal to false.
+            if (get_option($key) !== false) {
                 delete_option($key);
             }
         }

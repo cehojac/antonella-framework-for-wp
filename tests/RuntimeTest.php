@@ -160,5 +160,18 @@ namespace {
                 unset($GLOBALS['wpdb']);
             }
         }
+
+        public function test_uninstall_deletes_options_with_falsy_string_values(): void
+        {
+            // Regression: loose `!= false` used to skip deleting options whose
+            // stored value is '0' or '' — both loosely equal to false in PHP.
+            $GLOBALS['__options']['guitar_count'] = '0';
+            $GLOBALS['__options']['empty_str'] = '';
+
+            (new Uninstall())->delete_options(['guitar_count' => '0', 'empty_str' => '']);
+
+            $this->assertArrayNotHasKey('guitar_count', $GLOBALS['__options']);
+            $this->assertArrayNotHasKey('empty_str', $GLOBALS['__options']);
+        }
     }
 }
