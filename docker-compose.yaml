@@ -147,6 +147,7 @@ services:
       WORDPRESS_DB_USER: wordpress
       WORDPRESS_DB_PASSWORD: wordpress
       WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_TABLE_PREFIX: anto_
       WORDPRESS_PORT: ${WORDPRESS_PORT:-8080}
       WP_CLI_MODE: "true"
     command: tail -f /dev/null
