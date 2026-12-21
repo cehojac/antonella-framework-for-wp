@@ -1,6 +1,8 @@
 <?php
 namespace CH\Admin;
 
+defined('ABSPATH') or exit;
+
 use CH\Config;
 use CH\CallbackResolver;
 

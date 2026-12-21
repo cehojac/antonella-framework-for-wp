@@ -2,6 +2,8 @@
 
 namespace CH\Models;
 
+defined('ABSPATH') or exit;
+
 /**
  * Lightweight base model backed by $wpdb (no ORM dependency).
  *

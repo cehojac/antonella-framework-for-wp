@@ -2,6 +2,8 @@
 
 namespace CH\Services;
 
+defined('ABSPATH') or exit;
+
 /**
  * Base class for the services layer (v2 architecture standard).
  *

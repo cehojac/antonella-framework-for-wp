@@ -19,4 +19,9 @@ return [
     //     ],
     // ],
     'updates' => [],
+
+    // Whether custom tables (and all their data) are dropped when the plugin
+    // is uninstalled. Defaults to false so data survives accidental uninstalls.
+    // Set to true only if you are sure the data must be wiped on removal.
+    'drop_tables_on_uninstall' => false,
 ];

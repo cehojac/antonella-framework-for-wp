@@ -30,6 +30,7 @@ namespace {
     use CH\Config;
     use CH\CallbackResolver;
     use CH\Api;
+    use CH\Uninstall;
     use CH\Models\ModelProbe;
 
     class RuntimeTest extends TestCase
@@ -111,6 +112,53 @@ namespace {
                 define('ANTONELLA_PLUGIN_FILE', '/tmp/other-plugin.php');
             }
             $this->assertSame('/tmp/own-plugin.php', Config::plugin_file());
+        }
+
+        public function test_uninstall_drops_tables_when_enabled(): void
+        {
+            $wpdb = new class {
+                public $prefix = 'wp_';
+                public $queries = [];
+                public function query($sql) { $this->queries[] = $sql; return true; }
+            };
+            $GLOBALS['wpdb'] = $wpdb;
+
+            Config::set('database.tables', [
+                ['name' => 'bookings'],
+                ['name' => 'bad; DROP TABLE users'],
+            ]);
+            Config::set('database.drop_tables_on_uninstall', true);
+
+            try {
+                Uninstall::index();
+                $this->assertSame(['DROP TABLE IF EXISTS `wp_bookings`'], $wpdb->queries);
+            } finally {
+                Config::set('database.tables', []);
+                Config::set('database.drop_tables_on_uninstall', false);
+                unset($GLOBALS['wpdb']);
+            }
+        }
+
+        public function test_uninstall_retains_tables_by_default(): void
+        {
+            $wpdb = new class {
+                public $prefix = 'wp_';
+                public $queries = [];
+                public function query($sql) { $this->queries[] = $sql; return true; }
+            };
+            $GLOBALS['wpdb'] = $wpdb;
+
+            Config::set('database.tables', [['name' => 'bookings']]);
+            Config::set('database.drop_tables_on_uninstall', false);
+
+            try {
+                Uninstall::index();
+                // Default posture: table data survives uninstall — no DROP at all.
+                $this->assertSame([], $wpdb->queries);
+            } finally {
+                Config::set('database.tables', []);
+                unset($GLOBALS['wpdb']);
+            }
         }
     }
 }
