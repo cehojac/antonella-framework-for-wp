@@ -2,6 +2,8 @@
 
 namespace CH\Controllers;
 
+defined('ABSPATH') or exit;
+
 use CH\Security;
 
 class ExampleController
