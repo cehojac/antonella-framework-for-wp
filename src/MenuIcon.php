@@ -2,6 +2,8 @@
 
 namespace CH;
 
+defined('ABSPATH') or exit;
+
 class MenuIcon
 {
     const FALLBACK_ICON = 'antonella-icon.png';

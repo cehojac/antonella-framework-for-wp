@@ -2,6 +2,8 @@
 
 namespace CH;
 
+defined('ABSPATH') or exit;
+
 class Uninstall
 {
     public function __construct()

@@ -2,6 +2,8 @@
 
 namespace CH\Admin;
 
+defined('ABSPATH') or exit;
+
 use CH\Config;
 use CH\MenuIcon;
 use CH\Security;
