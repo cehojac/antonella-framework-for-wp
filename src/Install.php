@@ -83,6 +83,14 @@ class Install
             
             // Update plugin version
             $install->update_plugin_version();
+
+            // Flush rewrite rules so custom post type / taxonomy permalinks
+            // work immediately. CPTs normally register on `init`, which does
+            // not run for a freshly activated plugin in this request — so we
+            // register them manually first, otherwise flush_rewrite_rules()
+            // would generate rules without them and permalinks would 404.
+            PostTypes::index();
+            flush_rewrite_rules();
             
         } catch (\Exception $e) {
             self::$errors[] = 'Installation failed: ' . $e->getMessage();

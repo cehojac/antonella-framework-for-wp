@@ -1,11 +1,15 @@
 {
-    "name":"cehojac/antonella-framework-for-wp",
-    "version":"2.0.0",
-    "keywords": ["framework", "wordpress", "plugins"],
+    "name": "cehojac/antonella-framework-for-wp",
+    "version": "2.0.0",
+    "keywords": [
+        "framework",
+        "wordpress",
+        "plugins"
+    ],
     "prefer-stable": true,
     "minimum-stability": "dev",
-    "description":"make easy a WordPress Plugin whit a team. Use this framework for simplycity the work in develop a plugin",
-    "type":"project",
+    "description": "make easy a WordPress Plugin whit a team. Use this framework for simplycity the work in develop a plugin",
+    "type": "project",
     "authors": [
         {
             "name": "Carlos Herrera",
@@ -14,40 +18,50 @@
             "role": "Developer"
         }
     ],
-      "support": {
+    "support": {
         "email": "antonella.framework@carlos-herrera.com",
-        "docs" : "https://antonellaframework.com/en/documentacion"
+        "docs": "https://antonellaframework.com/en/documentacion"
     },
-    "repositories":[
+    "repositories": [
         {
-            "type":"composer",
-            "url":"https://wpackagist.org"
+            "type": "composer",
+            "url": "https://wpackagist.org"
         }
     ],
     "license": "MIT",
-    "require":{
-        "php": ">=8.1.0"
+    "require": {
+        "php": ">=8.2.0"
     },
-    "require-dev":{
+    "require-dev": {
         "antonella-framework/antonella": "1.*",
         "phpunit/phpunit": "^10.5 || ^11.0"
     },
     "autoload": {
-        "psr-4": {"CH\\": "src/"},
+        "psr-4": {
+            "CH\\": "src/"
+        },
         "files": [
             "src/helpers.php"
         ]
     },
     "extra": {
         "installer-paths": {
-            "vendor/{$name}/": ["type:wordpress-plugin","wordpress-muplugin"]
+            "vendor/{$name}/": [
+                "type:wordpress-plugin",
+                "wordpress-muplugin"
+            ]
         }
     },
-    "scripts":{
+    "scripts": {
         "antonella": "@php antonella",
         "post-create-project-cmd": [
             "php antonella namespace",
             "php antonella updateproject"
         ]
+    },
+    "config": {
+        "platform": {
+            "php": "8.2.0"
+        }
     }
 }
