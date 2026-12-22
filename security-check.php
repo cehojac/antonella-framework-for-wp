@@ -74,7 +74,12 @@ function isExecutable(string $code): bool
 function insertGuard(string $path): bool
 {
     $code = file_get_contents($path);
-    if ($code === false || str_contains($code, 'ABSPATH')) {
+    if ($code === false) {
+        return false;
+    }
+    // Already guarded — an actual guard construct, that is: merely using
+    // the constant in a path does not protect the file.
+    if (preg_match("/defined\s*\(\s*['\"](ABSPATH|WPINC)['\"]\s*\)/", $code)) {
         return false;
     }
     $lines = explode("\n", $code);
@@ -102,7 +107,11 @@ foreach (phpFiles($root . '/src') as $file) {
         continue;
     }
     $code = file_get_contents($file);
-    if ($code === false || str_contains($code, 'ABSPATH') || str_contains($code, 'WPINC')) {
+    if ($code === false) {
+        continue;
+    }
+    // An actual guard construct — using the constant in a path is not a guard.
+    if (preg_match("/defined\s*\(\s*['\"](ABSPATH|WPINC)['\"]\s*\)/", $code)) {
         continue;
     }
     if (isExecutable($code)) {
