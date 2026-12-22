@@ -1,5 +1,9 @@
 <?php
 
+// Dual guard: web access dies (neither constant exists); the Antonella console
+// defines ANTONELLA_CLI to read this data file when no WordPress is present.
+defined('ABSPATH') or defined('ANTONELLA_CLI') or exit;
+
 return [
     // Modern format (recommended): path to a directory containing block.json.
     // The block is registered on init via register_block_type().

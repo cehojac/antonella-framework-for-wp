@@ -112,7 +112,7 @@ class Install
                 // identifier anyway — a bad name must fail loudly, not produce
                 // malformed SQL.
                 if (!preg_match('/^[A-Za-z_]\w*$/', (string) ($table_config['name'] ?? ''))) {
-                    throw new \Exception("Invalid table name in config/database.php: " . var_export($table_config['name'] ?? null, true));
+                    throw new \Exception("Invalid table name in config/database.php: " . var_export($table_config['name'] ?? null, true)); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- exception message for developers, never printed to output
                 }
                 $table_name = self::$wpdb->prefix . $table_config['name'];
 
@@ -120,7 +120,8 @@ class Install
                 // on an existing AUTO_INCREMENT table produces invalid ALTERs
                 // (e.g. `ALTER COLUMN id SET DEFAULT ''` under MySQL 8). Schema
                 // evolution belongs in config 'updates' → update_table_columns.
-                $existing = self::$wpdb->get_var(self::$wpdb->prepare('SHOW TABLES LIKE %s', $table_name));
+                $wpdb = self::$wpdb;
+                $existing = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table_name));
                 if ($existing === $table_name) {
                     continue;
                 }
@@ -211,10 +212,10 @@ class Install
         // 'definition' is developer-authored DDL by design (it IS the schema
         // fragment), so it cannot be escaped — only the identifier can.
         if (!preg_match('/^[A-Za-z_]\w*$/', (string) ($column['name'] ?? ''))) {
-            throw new \Exception("Invalid column name in config/database.php: " . var_export($column['name'] ?? null, true));
+            throw new \Exception("Invalid column name in config/database.php: " . var_export($column['name'] ?? null, true)); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- exception message for developers, never printed to output
         }
 
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery.NoCaching -- Direct query needed for table structure modification
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- identifiers go through %i; the concatenated 'definition' is developer-authored DDL by design (it IS the schema fragment and cannot be placeholder-escaped)
         $result = self::$wpdb->query(
             self::$wpdb->prepare(
                 'ALTER TABLE %i ADD COLUMN %i ' . $column['definition'],

@@ -42,7 +42,7 @@ abstract class Model
     protected static function validIdent(string $ident): string
     {
         if (!preg_match('/^[A-Za-z_]\w*$/', $ident)) {
-            throw new \InvalidArgumentException('Invalid SQL identifier: ' . var_export($ident, true));
+            throw new \InvalidArgumentException('Invalid SQL identifier: ' . var_export($ident, true)); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- exception message for developers, never printed to output
         }
         return $ident;
     }
