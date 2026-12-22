@@ -55,6 +55,12 @@ abrir el problema multi-plugin ni añadir repos que mantener.
 
 ---
 
+> **Post-data (21 dic 2026):** `update:runtime` ya existe en la consola
+> (rama `feature/make-taxonomy-option`, PR abierta): copia la lista canónica
+> del runtime reescribiendo el namespace con el rewriter token-based,
+> `--source` local o tarball de GitHub, `--dry-run`, idempotente. Verificado
+> end-to-end en el E2E Docker: 23/24 archivos byte-idénticos tras round-trip.
+
 ## Issue 2 — Convivencia multi-plugin
 
 **Por qué está pendiente:** el contenido de esta documentación depende
