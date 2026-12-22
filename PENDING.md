@@ -264,3 +264,49 @@ borró el jefe y hay que re-subirlo a una rama nueva llamada `dev`):
   instalación, N plugins"); la convivencia es en el mismo WordPress con
   namespaces únicos — `antonella-guitars` + `antonella-bookings` coexisten
   bien tras el fix del rewriter a `tests/`.
+
+## Propuestas nuevas (test de uso real, diciembre 2026)
+
+### A. Runtime self-check de guards (candidato v2.1)
+
+El framework podría incluir un mini-scanner en runtime que, en activación o
+`admin_init`, recorra su propio `src/` detectando PHP ejecutables sin guard
+(misma lógica que `security-check.php`) y muestre un admin notice si aparecen
+archivos no protegidos **añadidos tras la instalación** (otro plugin
+comprometido, copias manuales al servidor…). Es el patrón de file-integrity
+monitoring de Wordfence a pequeña escala, con coste pequeño porque la lógica
+de detección ya existe y está probada.
+
+**Límite conocido**: no protege contra un zip manipulado *antes* de instalar
+(quien manipula el zip controla también el checker). Ese vector solo se cubre
+con verificación externa (checksums/firma de releases o distribución por
+canales oficiales).
+
+### B. Limpieza de dependencias de `wordpress-eloquent-models`
+
+Medido sobre instalación real: el paquete instala ~13 MB, de los cuales hay
+tres dependencias muertas o redundantes con WordPress:
+
+- `illuminate/filesystem` — cero usos en todo el código (dependencia muerta)
+- `thunderer/shortcode` — cero usos; WordPress tiene shortcodes nativos
+- `bordoni/phpass` — solo se usa en `PasswordService`; WordPress incluye
+  `wp_hash_password()`/`wp_check_password()` nativos (es literalmente la
+  misma librería que WP empaqueta en `wp-includes/class-phpass.php`)
+
+Recortarlas ahorra ~2 MB, varios paquetes transitivos y superficie de
+vulnerabilidades. `PasswordService` se reescribe en ~10 líneas sobre la API
+nativa. Detalle completo en el comentario de la PR #44.
+
+### C. Falsos positivos aceptados de plugin-check (documentados en código)
+
+Tras el análisis con plugin-check 2.2.0 oficial quedan 2-3 falsos positivos
+conscientes y justificados en el propio código (comentarios `NOTE FOR
+REVIEWERS` para la revisión humana de wp.org):
+
+- `config/*.php` llevan guard dual (`ABSPATH or ANTONELLA_CLI`) — el sniff
+  solo reconoce el patrón simple, pero el dual es el correcto porque la
+  consola lee esos archivos fuera de WordPress
+- `src/helpers.php` no puede llevar guard de ningún tipo: Composer lo carga
+  vía files-autoload y cualquier herramienta PHP que cargue el autoloader
+  del proyecto (phpunit, phpstan, phpcs…) moriría. Es inerte (solo define
+  funciones)
