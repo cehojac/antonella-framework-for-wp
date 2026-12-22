@@ -11,12 +11,11 @@ namespace CH;
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: antonella-framework
  * Domain Path: /languages
- * Requires at least: 5.0
- * Tested up to: 6.4
- * Requires PHP: 8.1
+ * Requires at least: 6.2
+ * Requires PHP: 8.2
  */
 
-defined('ABSPATH') or die(exit());
+defined('ABSPATH') or exit;
 
 define(__NAMESPACE__ . '\\ANTONELLA_PLUGIN_FILE', __FILE__);
 

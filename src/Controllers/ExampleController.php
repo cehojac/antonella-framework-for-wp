@@ -2,6 +2,8 @@
 
 namespace CH\Controllers;
 
+defined('ABSPATH') or exit;
+
 use CH\Security;
 
 class ExampleController
@@ -18,9 +20,9 @@ class ExampleController
                 Security::verify_nonce('antonella_nonce', 'antonella_config_action');
                 
                 // Sanitizar datos usando el controlador Security
-                $site_name = Security::sanitize_input($_POST['antonella_site_name'] ?? '', 'text');
+                $site_name = Security::sanitize_input(wp_unslash($_POST['antonella_site_name'] ?? ''), 'text');
                 $enable_debug = isset($_POST['antonella_debug']) ? 1 : 0;
-                $api_key = Security::sanitize_input($_POST['antonella_api_key'] ?? '', 'text');
+                $api_key = Security::sanitize_input(wp_unslash($_POST['antonella_api_key'] ?? ''), 'text');
                 
                 // Validaciones adicionales
                 if (empty($site_name)) {
@@ -35,7 +37,7 @@ class ExampleController
                 return '<div class="notice notice-success"><p>Configuración guardada correctamente';
                 
             } catch (\Exception $e) {
-                log_error('Error: ' . Security::escape_output($e->getMessage()));
+                error_log('Error: ' . Security::escape_output($e->getMessage()));
             }
     }
 
@@ -169,7 +171,7 @@ class ExampleController
         }
 
         // Sanitize input
-        $data = Security::sanitize_input($_REQUEST['data'], 'text');
+        $data = Security::sanitize_input(wp_unslash($_REQUEST['data'] ?? ''), 'text');
 
         // Process and return response
         return rest_ensure_response([
@@ -184,7 +186,7 @@ class ExampleController
     public static function ajax_handler()
     {
         // Check nonce
-        if (!wp_verify_nonce($_POST['nonce'], 'example_ajax_nonce')) {
+        if (!wp_verify_nonce(sanitize_key(wp_unslash($_POST['nonce'] ?? '')), 'example_ajax_nonce')) {
             wp_die(esc_html(__('Security check failed', 'antonella-framework')));
         }
 

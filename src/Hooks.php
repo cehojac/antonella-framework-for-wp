@@ -6,6 +6,8 @@
 
 namespace CH;
 
+defined('ABSPATH') or exit;
+
 use CH\Config;
 
 class Hooks

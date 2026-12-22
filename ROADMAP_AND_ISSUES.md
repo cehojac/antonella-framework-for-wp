@@ -13,11 +13,11 @@ Este documento define los **Milestones e Issues públicos** para ambos repositor
 
 | Repo | Issue | Título corto | Estado | Evidencia |
 | :--- | :--- | :--- | :--- | :--- |
-| CLI | #1 | Arquitectura Console v2 (Symfony, prompts, tests) | ⬜ Pendiente | Repo `antonella-framework/antonella` (no clonado aquí); la parte local (launcher ~68 líneas) ya mergeada en `539ee51` |
-| CLI | #2 | Comandos de usuario (`make:command` + auto-discovery) | ⬜ Pendiente | Repo CLI externo — ver nota CLI bajo la tabla |
-| CLI | #3 | Build `.antonellaignore` + `--no-dev` + código huérfano | ⬜ Pendiente | Repo CLI externo; el `.antonellaignore` del template ya existe (`7d34110`) |
-| CLI | #4 | Generadores v2 + AST en `config/*.php` + `config:list` | ⬜ Pendiente | Repo CLI externo — ver nota CLI bajo la tabla |
-| CLI | #5 | `doctor`/`audit` híbrido (estático + Plugin Check Docker) | ⬜ Pendiente | Repo CLI externo; prerequisito Docker (wpcli + plugin-check) ya presente en `docker-compose.yaml` |
+| CLI | #1 | Arquitectura Console v2 (Symfony, prompts, tests) | ✅ Hecho (PR #4 consola) | Repo `antonella-framework/antonella` (no clonado aquí); la parte local (launcher ~68 líneas) ya mergeada en `539ee51` |
+| CLI | #2 | Comandos de usuario (`make:command` + auto-discovery) | ✅ Hecho (PR #4 consola) | Repo CLI externo — ver nota CLI bajo la tabla |
+| CLI | #3 | Build `.antonellaignore` + `--no-dev` + código huérfano | ✅ Hecho (PR #4 consola) | Repo CLI externo; el `.antonellaignore` del template ya existe (`7d34110`) |
+| CLI | #4 | Generadores v2 + AST en `config/*.php` + `config:list` | ✅ Hecho (PR #4 consola) | Repo CLI externo — ver nota CLI bajo la tabla |
+| CLI | #5 | `doctor`/`audit` híbrido (estático + Plugin Check Docker) | ✅ Hecho (PR #4 consola) | Repo CLI externo; prerequisito Docker (wpcli + plugin-check) ya presente en `docker-compose.yaml` |
 | FW | #1 | Runtime ligero + CLI require-dev + bugs heredados | 🟡 En progreso | `539ee51`, `7d34110`, `7afec8a` — 7/9 puntos del checklist; quedan 2 con justificación en la sección del issue |
 | FW | #2 | Carpeta `config/` modular + `ConfigRepository` | ✅ Completado | `4706e34` — 16 archivos spec + aliases + helper `config()`; smoke test 27/27 |
 | FW | #3 | Sintaxis `[Controller::class, 'method']` retrocompatible | ✅ Completado | `02cf1c2` — `CallbackResolver` + wiring en 7 consumidores; smoke test 36/36 |
@@ -119,7 +119,7 @@ Leyenda: ⬜ pendiente · 🟡 en progreso/parcial · ✅ completado y verificad
 - **Checklist:**
   - [x] Eliminar script monolítico `antonella` (3.144L) del template de producción — ✅ launcher Symfony Console (~68 líneas) que carga comandos desde `vendor/antonella-framework/antonella` (commit `f1e593d` de cehojac, mergeado en `539ee51`)
   - [ ] Extraer runtime (`Hooks`, `Api`, `Install`, `Request`, `Security`, `PostTypes`, `Shortcodes`, `Widgets`, `Gutenberg`, `Language`, `Admin`) a `antonella-framework/core` (`php: >=8.1`, **0 dependencias externas**) — ⏳ **Justificación:** `ConfigRepository` (~3 KB, 0 deps) ya está extraído, pero mover el runtime completo a un paquete `vendor/` implica crear y publicar un repo/paquete Composer nuevo y redefine cómo `namespace`/`updateproject` reescriben `CH\` en `src/`; también determina la convivencia multi-plugin. Es una decisión arquitectónica a consensuar con upstream antes de ejecutarse
-  - [x] Configurar `composer.json` separando `require` (solo runtime ligero), `require-dev` (`antonella-framework/antonella` + `phpunit/phpunit`) y `scripts` de comodidad (`composer antonella`) — ✅ `php >=8.1.0`, `require-dev`: `antonella-framework/antonella: 1.*` + `phpunit/phpunit: ^10.5 || ^11.0` (commit `7d34110`)
+  - [x] Configurar `composer.json` separando `require` (solo runtime ligero), `require-dev` (`antonella-framework/antonella` + `phpunit/phpunit`) y `scripts` de comodidad (`composer antonella`) — ✅ `php >=8.2.0` + `config.platform` (8.1 EOL — actualizado tras test real), `require-dev`: `antonella-framework/antonella: 1.*` + `phpunit/phpunit: ^10.5 || ^11.0` (commit `7d34110`)
   - [ ] Evaluar estrategia de aislamiento multi-plugin en WordPress (documentar convivencia de namespaces en `src/` vs `vendor/` compartido entre varios plugins Antonella en un mismo sitio) — ⏳ **Justificación:** la documentación depende del punto anterior: la estrategia cambia según se elija runtime-en-`vendor/` (compartido entre plugins) vs runtime-en-`src/` (namespaces por plugin). Se redacta tras decidir la extracción a `core`
   - [x] Corregir bugs heredados verificados en `src/` — ✅ todos corregidos en commit `7d34110`, verificados con `php -l` + smoke test:
     - [x] `Hooks.php`: ruta hardcoded resuelta vía constante `ANTONELLA_PLUGIN_FILE` (definida en el archivo principal) + fallback de escaneo por header `Plugin Name` en `Config::plugin_file()`; prioridades/args por defecto `10`/`1` en `add_filter`/`add_action`

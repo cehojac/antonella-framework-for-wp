@@ -2,6 +2,8 @@
 
 namespace CH\Services;
 
+defined('ABSPATH') or exit;
+
 /**
  * Example service — rename and replace with real business logic.
  * Reference it from config callbacks, e.g.:

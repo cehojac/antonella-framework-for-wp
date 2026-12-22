@@ -18,6 +18,8 @@
 # Development tooling (never shipped)
 antonella
 src/Commands/
+dev/
+batch.php
 tests/
 docker/
 docker-compose.yaml

@@ -9,7 +9,7 @@ lanzar.
 
 | # | Decisión pendiente | Repo destino | URL de issues |
 |---|---|---|---|
-| 1 | Extracción del runtime a `antonella-framework/core` | `cehojac/antonella-framework-for-wp` | https://github.com/cehojac/antonella-framework-for-wp/issues |
+| 1 | ~~Extracción del runtime a `antonella-framework/core`~~ **DECIDIDA: no extraer (ver abajo)** | — | — |
 | 2 | Documentación de convivencia multi-plugin | mismo repo (puede ser sección del #1) | https://github.com/cehojac/antonella-framework-for-wp/issues |
 | 3 | Actualizar `antonella-agent-pack` a la API v2 | `cehojac/antonella-agent-pack` | https://github.com/cehojac/antonella-agent-pack/issues |
 
@@ -18,52 +18,48 @@ Referencia útil: existe `antonella-framework/wordpress-eloquent-models`
 
 ---
 
-## Issue 1 — Extracción del runtime a `antonella-framework/core`
+## Issue 1 — Extracción del runtime a `antonella-framework/core` — **DECIDIDA (21 dic 2026): NO extraer**
 
-**Por qué está pendiente:** mover `src/` a un paquete Composer en `vendor/`
-implica crear/publicar un repo nuevo bajo la org `antonella-framework` y
-redefine cómo `php antonella namespace` / `updateproject` reescriben `CH\`.
-Es una decisión de arquitectura que debe consensuarse con el autor
-(cehojac) antes de ejecutarse; hacerlo unilateralmente rompería el
-acoplamiento upstream ↔ fork.
+**Decisión:** el runtime se mantiene **embebido en `src/`** del boilerplate,
+con aislamiento por namespace único por plugin (`php antonella namespace`).
+No se crea el paquete `antonella-framework/core` para la v2.0. La decisión es
+revisitable en el futuro solo si el número de plugins mantenidos hace
+ingobernable la sincronización manual de fixes.
 
-**Repo:** `cehojac/antonella-framework-for-wp`
-**Título:** `RFC: Extraer runtime a paquete Composer antonella-framework/core`
+**Justificación (coste/beneficio):**
 
-```markdown
-## Contexto
-La v2 (rama `2.0.x` + trabajo en `realdaveblanch/antonella-framework-for-wp#v2`)
-ya tiene el runtime consolidado: `ConfigRepository`, `Hooks`, `Api`, `Install`,
-`Request`, `Security`, `PostTypes`, `Shortcodes`, `Widgets`, `Gutenberg`,
-`Language`, `Admin`, `CallbackResolver` (~60 KB, 0 dependencias externas,
-PHP >= 8.1).
+| | Runtime embebido (modelo actual) | Runtime extraído a `vendor/` |
+| :--- | :--- | :--- |
+| Aislamiento multi-plugin | Natural: `php antonella namespace` reescribe `CH\` → cada plugin lleva su copia aislada (`MYPLUGIN\Hooks`, …) | Roto: PHP solo puede declarar `CH\Hooks` una vez por request — con 2+ plugins activos gana el primero y hay version-skew o fatal (es exactamente el issue #32, conflicto de autoloaders en producción) |
+| Coste de duplicación | ~60 KB por plugin, PHP puro 0 dependencias — despreciable | — |
+| Actualización de fixes del runtime | Manual / re-sync | `composer update` — **único beneficio real de la extracción** |
+| Piezas nuevas a mantener | Ninguna | Repo nuevo en la org + publicación Packagist + semver + guía de migración de plugins existentes |
+| Flujo `namespace`/`updateproject` | Sin cambios | Roto: no se puede reescribir código en `vendor/`; habría que rediseñar el contrato de namespaces |
 
-El roadmap contempla mover ese runtime a un paquete `antonella-framework/core`
-instalado vía `require` en `vendor/`, dejando el boilerplate como "capa de
-configuración + controllers del usuario".
+**El beneficio único de la extracción (versionado de fixes) se cubre sin
+extraer:** se evaluará en el repo CLI un comando de sincronización del runtime
+(estilo `antonella update:runtime`) que copie los archivos canónicos de `src/`
+a un plugin existente reescribiendo el namespace mediante el rewriter AST ya
+existente (`NamespaceRewriter`). Esto aporta la mayor parte del valor sin
+abrir el problema multi-plugin ni añadir repos que mantener.
 
-## Decisión a tomar
-1. ¿Se crea el repo `antonella-framework/core` con los archivos `src/` actuales?
-2. ¿Cómo afecta a `php antonella namespace` / `updateproject`? Hoy reescriben
-   `CH\` en `src/`; si el runtime vive en `vendor/` ya no se puede reescribir,
-   así que el namespace personalizado pasaría a aplicar solo a `config/` y a
-   las clases de usuario (Controllers/Services/Models). ¿Es aceptable?
-3. Alternativa más simple: mantener `src/` en el template y NO extraer paquete
-   (el runtime ya es 0-dependencias; la ganancia sería solo versionado).
+**Consecuencias inmediatas:**
 
-## Por qué es bloqueante
-De esta decisión depende la documentación de convivencia multi-plugin:
-si dos plugins hechos con Antonella comparten `vendor/`, el paquete `core`
-se instala una vez; si el runtime va embebido en cada plugin, hay que
-documentar el aislamiento por namespace.
-
-## Estado actual (fork realdaveblanch, rama v2)
-- `ConfigRepository` ya funciona como núcleo extraíble (0 deps, ~122 líneas)
-- `composer.json` ya separa `require` (solo `php >=8.1`) de `require-dev`
-- Smoke test standalone cubre el runtime sin WordPress
-```
+- **Issue 2 (convivencia multi-plugin) desbloqueado:** la estrategia oficial
+  queda reducida a "namespace único por plugin" (ya funciona así hoy) +
+  verificar guards `function_exists` en helpers globales. Es documentación
+  corta, sin dependencias de arquitectura.
+- **Issue 3 (agent-pack) desbloqueado:** la API v2 es final — el runtime no se
+  mueve a `vendor/`, así que las normatives pueden documentarse ya sin riesgo
+  de reescribirlas.
 
 ---
+
+> **Post-data (21 dic 2026):** `update:runtime` ya existe en la consola
+> (rama `feature/make-taxonomy-option`, PR abierta): copia la lista canónica
+> del runtime reescribiendo el namespace con el rewriter token-based,
+> `--source` local o tarball de GitHub, `--dry-run`, idempotente. Verificado
+> end-to-end en el E2E Docker: 23/24 archivos byte-idénticos tras round-trip.
 
 ## Issue 2 — Convivencia multi-plugin
 
@@ -132,7 +128,7 @@ dos veces si el runtime se mueve a `vendor/`.
 
 ---
 
-## Issue 4 — Guards `ABSPATH` en el runtime (hallazgo del test E2E 2024-12-15)
+## Issue 4 — Guards `ABSPATH` en el runtime — **IMPLEMENTADO (21 dic 2026): opción A**
 
 **Repo destino:** `cehojac/antonella-framework-for-wp`
 **Título sugerido:** `feat(security): ABSPATH guards en archivos del runtime`
@@ -164,6 +160,16 @@ en cada PHP file del plugin.
 
 Recomendación: A. Verificación: `php tests/smoke.php` (define ABSPATH) +
 `php antonella list` en proyecto (no debe morir).
+
+**Implementación (opción A):** guard `defined('ABSPATH') or exit;` añadido tras
+el `namespace` en los 24 archivos lazy-loaded de `src/` (Api, Install, Request,
+Security, Hooks, PostTypes, Shortcodes, Widgets, Gutenberg, Admin, MenuIcon,
+ConfigRepository, CallbackResolver, Init, Start, Desactivate, Uninstall, Language,
+Users, Models/Services/Controllers de ejemplo). Excluidos por contrato CLI:
+`helpers.php` (composer files autoload), `Helpers/*`, `Config.php` y los
+`index.php` "silence is golden" (ya son side-effect free). Nota técnica: en
+archivos con namespace el guard debe ir DESPUÉS de la declaración `namespace` —
+PHP exige que sea la primera sentencia del archivo.
 ```
 
 ---
@@ -223,9 +229,15 @@ borró el jefe y hay que re-subirlo a una rama nueva llamada `dev`):
 - Runtime `src/` re-sincronizado a ambos proyectos E2E (guitars estaba
   desactualizado: le faltaban `MenuIcon.php`, validación de identificadores
   y el hardening). Zips reconstruidos 2026-12-16.
-- Comportamiento actual al desinstalar: solo se borran opciones de
-  `config/options.php`; **las tablas custom NO se eliminan** (retención de
-  datos segura — documentar/decidir si se añade opción de limpieza total).
+- ~~Comportamiento actual al desinstalar: solo se borran opciones~~ →
+  **DECIDIDO e IMPLEMENTADO (21 dic 2026)**: retención por defecto +
+  opt-in de borrado total. Nueva clave `drop_tables_on_uninstall` en
+  `config/database.php` (default `false`); cuando es `true`,
+  `Uninstall::index()` hace `DROP TABLE IF EXISTS` de las tablas de
+  `database.tables` con la misma validación de identificadores que
+  `Install` (regex `/^[A-Za-z_]\w*$/`, prefijo `$wpdb->prefix`).
+  Tests en `RuntimeTest::test_uninstall_drops_tables_when_enabled` y
+  `test_uninstall_retains_tables_by_default`.
 - Pendiente de verificación real: activación crea tablas (`dbDelta`),
   desinstalación limpia por plugin, `doctor --plugin-check` en Docker.
 
@@ -242,11 +254,59 @@ borró el jefe y hay que re-subirlo a una rama nueva llamada `dev`):
   `exec('composer …')` del CLI; además los fallos ahora muestran las
   últimas líneas del output de composer.
   Roundtrip `add dd` → `remove dd` verificado OK.
-- **Faltan generadores**: `make:taxonomy` y `make:option` no existen —
-  `config/taxonomies.php` y `config/options.php` se escriben a mano.
+- ~~**Faltan generadores**: `make:taxonomy` y `make:option`~~ → **IMPLEMENTADO**
+  en la consola (PR abierta en `antonella-framework/antonella`, rama
+  `feature/make-taxonomy-option`): ambos escriben en `config/*.php` (v2)
+  o en propiedades legacy (v1) con dedupe; 13/13 tests en verde.
 - Zip de producción: `src/`+`vendor/` en el zip son correctos (el plugin +
   autoloader `--no-dev`); lo excluido es tooling dev — verificado 0 fugas.
 - Multi-plugin: Antonella = un boilerplate por plugin (no hay modo "una
   instalación, N plugins"); la convivencia es en el mismo WordPress con
   namespaces únicos — `antonella-guitars` + `antonella-bookings` coexisten
   bien tras el fix del rewriter a `tests/`.
+
+## Propuestas nuevas (test de uso real, diciembre 2026)
+
+### A. Runtime self-check de guards (candidato v2.1)
+
+El framework podría incluir un mini-scanner en runtime que, en activación o
+`admin_init`, recorra su propio `src/` detectando PHP ejecutables sin guard
+(misma lógica que `security-check.php`) y muestre un admin notice si aparecen
+archivos no protegidos **añadidos tras la instalación** (otro plugin
+comprometido, copias manuales al servidor…). Es el patrón de file-integrity
+monitoring de Wordfence a pequeña escala, con coste pequeño porque la lógica
+de detección ya existe y está probada.
+
+**Límite conocido**: no protege contra un zip manipulado *antes* de instalar
+(quien manipula el zip controla también el checker). Ese vector solo se cubre
+con verificación externa (checksums/firma de releases o distribución por
+canales oficiales).
+
+### B. Limpieza de dependencias de `wordpress-eloquent-models`
+
+Medido sobre instalación real: el paquete instala ~13 MB, de los cuales hay
+tres dependencias muertas o redundantes con WordPress:
+
+- `illuminate/filesystem` — cero usos en todo el código (dependencia muerta)
+- `thunderer/shortcode` — cero usos; WordPress tiene shortcodes nativos
+- `bordoni/phpass` — solo se usa en `PasswordService`; WordPress incluye
+  `wp_hash_password()`/`wp_check_password()` nativos (es literalmente la
+  misma librería que WP empaqueta en `wp-includes/class-phpass.php`)
+
+Recortarlas ahorra ~2 MB, varios paquetes transitivos y superficie de
+vulnerabilidades. `PasswordService` se reescribe en ~10 líneas sobre la API
+nativa. Detalle completo en el comentario de la PR #44.
+
+### C. Falsos positivos aceptados de plugin-check (documentados en código)
+
+Tras el análisis con plugin-check 2.2.0 oficial quedan 2-3 falsos positivos
+conscientes y justificados en el propio código (comentarios `NOTE FOR
+REVIEWERS` para la revisión humana de wp.org):
+
+- `config/*.php` llevan guard dual (`ABSPATH or ANTONELLA_CLI`) — el sniff
+  solo reconoce el patrón simple, pero el dual es el correcto porque la
+  consola lee esos archivos fuera de WordPress
+- `src/helpers.php` no puede llevar guard de ningún tipo: Composer lo carga
+  vía files-autoload y cualquier herramienta PHP que cargue el autoloader
+  del proyecto (phpunit, phpstan, phpcs…) moriría. Es inerte (solo define
+  funciones)

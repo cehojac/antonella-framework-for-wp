@@ -6,6 +6,8 @@
 
 namespace CH;
 
+defined('ABSPATH') or exit;
+
 /*
 * Class Start
 * @package CH\Start
